@@ -1,8 +1,10 @@
 /**
  * @tsootr/mail: mails defined with `defineMail()` and rendered in the recipient's locale, an escaping `html`
  * template, CSS inlined and a text part derived, a `Mailer` that sends now or queues (`@tsootr/queue`), and
- * transports: SMTP (own client), Resend, Postmark, Brevo, log, array.
+ * transports: SMTP (own client), Resend, Postmark, Brevo, Alibaba Cloud DirectMail, log, array.
  */
+export { type AlibabaConfig, AlibabaTransport, alibabaSignature, percentEncode } from './alibaba'
+export { type AttachmentOptions, diskAttachment, fileAttachment, type ReadableDisk } from './attachments'
 export { MailFake, type SentMail } from './fake'
 export { escapeHtml, html, htmlToText, inlineCss, SafeHtml } from './html'
 export {
@@ -22,6 +24,7 @@ export {
   formatAddress,
   type Message,
   toMime,
+  typeOfName,
 } from './message'
 export { MailPreviewCommand, MailProvider, MakeMailCommand } from './provider'
 export { type SmtpConfig, SmtpError, sendSmtp } from './smtp'

@@ -14,13 +14,16 @@ import type { Message } from './message'
 import { createTransport } from './transports'
 
 /** A message as queued: attachments as base64, since the job payload is JSON (RFC 0006 §2). */
-type QueuedMessage = Omit<Message, 'attachments'> & { attachments: { name: string; type?: string; base64: string }[] }
+type QueuedMessage = Omit<Message, 'attachments'> & {
+  attachments: { name: string; type?: string; cid?: string; base64: string }[]
+}
 
 const toQueued = (m: Message): QueuedMessage => ({
   ...m,
   attachments: m.attachments.map((a) => ({
     name: a.name,
     type: a.type,
+    cid: a.cid,
     base64: Buffer.from(a.content).toString('base64'),
   })),
 })
@@ -29,6 +32,7 @@ const fromQueued = (m: QueuedMessage): Message => ({
   attachments: m.attachments.map((a) => ({
     name: a.name,
     type: a.type,
+    ...(a.cid ? { cid: a.cid } : {}),
     content: new Uint8Array(Buffer.from(a.base64, 'base64')),
   })),
 })

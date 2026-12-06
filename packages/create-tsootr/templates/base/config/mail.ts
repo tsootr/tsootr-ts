@@ -11,5 +11,10 @@ export default (env: Env) =>
       resend: { apiKey: env.MAIL_API_KEY },
       postmark: { apiKey: env.MAIL_API_KEY },
       brevo: { apiKey: env.MAIL_API_KEY },
+      alibaba: {
+        accessKeyId: env.ALIBABA_ACCESS_KEY_ID,
+        accessKeySecret: env.ALIBABA_ACCESS_KEY_SECRET,
+        region: env.ALIBABA_MAIL_REGION,
+      },
     },
   }) satisfies MailConfig

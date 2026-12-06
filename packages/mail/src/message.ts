@@ -4,7 +4,14 @@ import { TsootrError } from '@tsootr/core'
 export type AddressLike = string | { email: string; name?: string | null } | { address: string; name?: string | null }
 export type Address = { address: string; name?: string }
 
-export type Attachment = { name: string; content: string | Uint8Array; type?: string }
+/**
+ * A file sent with a mail. `type` defaults to the MIME type of `name`'s extension. With `cid`, the file is shown in
+ * the HTML (`<img src="cid:logo">`) instead of offered as a download.
+ */
+export type Attachment = { name: string; content: string | Uint8Array; type?: string; cid?: string }
+
+/** The MIME type of a file name's extension (`application/octet-stream` when unknown). */
+export const typeOfName = (name: string): string => Bun.file(name).type.split(';')[0] as string
 
 /** A rendered email, ready for a transport (and serializable for the queue, attachments aside). */
 export type Message = {
@@ -55,7 +62,10 @@ const base64Lines = (data: string | Uint8Array) =>
       .match(/.{1,76}/g) ?? []
   ).join('\r\n')
 
-/** The full MIME message (headers + body, CRLF): multipart/alternative (text + html), mixed with attachments. */
+/**
+ * The full MIME message (headers + body, CRLF): multipart/alternative (text + html), in multipart/related with the
+ * inline images (`cid`), in multipart/mixed with the other attachments.
+ */
 export function toMime(message: Message, options: { messageId: string; date?: Date }): string {
   const boundary = (kind: string) => `=_tsootr_${kind}_${options.messageId.replace(/\W/g, '').slice(0, 16)}`
   const headers = [
@@ -85,15 +95,20 @@ export function toMime(message: Message, options: { messageId: string; date?: Da
     ...(message.html !== undefined ? [part('text/html; charset=utf-8', message.html)] : []),
   ]
   let body = bodies.length === 1 ? (bodies[0] as string) : multipart('alternative', bodies)
-  if (message.attachments.length) {
+  const file = (a: Attachment, extra: string[]) =>
+    part(`${a.type ?? typeOfName(a.name)}; name="${a.name}"`, a.content, extra)
+  const inline = message.attachments.filter((a) => a.cid)
+  const attached = message.attachments.filter((a) => !a.cid)
+  // RFC 2387: the HTML and the images it shows travel together, as one related whole
+  if (inline.length)
+    body = multipart('related', [
+      body,
+      ...inline.map((a) => file(a, [`Content-ID: <${a.cid}>`, `Content-Disposition: inline; filename="${a.name}"`])),
+    ])
+  if (attached.length)
     body = multipart('mixed', [
       body,
-      ...message.attachments.map((a) =>
-        part(`${a.type ?? 'application/octet-stream'}; name="${a.name}"`, a.content, [
-          `Content-Disposition: attachment; filename="${a.name}"`,
-        ]),
-      ),
+      ...attached.map((a) => file(a, [`Content-Disposition: attachment; filename="${a.name}"`])),
     ])
-  }
   return `${headers.join('\r\n')}\r\n${body}\r\n`
 }

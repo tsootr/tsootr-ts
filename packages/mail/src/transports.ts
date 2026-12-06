@@ -1,4 +1,5 @@
 import { type Logger, TsootrError } from '@tsootr/core'
+import { type AlibabaConfig, AlibabaTransport } from './alibaba'
 import { type Message, toMime } from './message'
 import { type SmtpConfig, sendSmtp } from './smtp'
 
@@ -82,8 +83,16 @@ export class ResendTransport implements Transport {
         html: m.html,
         text: m.text,
         headers: m.headers,
-        tags: m.tags.map((t) => ({ name: 'tag', value: t })),
-        attachments: m.attachments.map((a) => ({ filename: a.name, content: b64(a.content) })),
+        // Resend: names and values of letters, digits, `_` and `-` only (`users.welcome` → `users_welcome`)
+        tags: m.tags.map((t, i) => ({
+          name: i ? `tag_${i + 1}` : 'tag',
+          value: t.replace(/[^\w-]/g, '_').slice(0, 256),
+        })),
+        attachments: m.attachments.map((a) => ({
+          filename: a.name,
+          content: b64(a.content),
+          ...(a.cid ? { content_id: a.cid } : {}),
+        })),
       },
       (r) => r.id,
     )
@@ -112,6 +121,7 @@ export class PostmarkTransport implements Transport {
           Name: a.name,
           Content: b64(a.content),
           ContentType: a.type ?? 'application/octet-stream',
+          ...(a.cid ? { ContentID: `cid:${a.cid}` } : {}),
         })),
       },
       (r) => r.MessageID,
@@ -119,10 +129,16 @@ export class PostmarkTransport implements Transport {
   }
 }
 
-/** Brevo (`POST /v3/smtp/email`). */
+/** Brevo (`POST /v3/smtp/email`). Its API has no inline images (`cid`): such a message is refused. */
 export class BrevoTransport implements Transport {
   constructor(private readonly config: ApiConfig) {}
-  send(m: Message) {
+  async send(m: Message) {
+    // sent as a plain attachment, the image would show as a download and leave a broken image in the HTML
+    if (m.attachments.some((a) => a.cid))
+      throw new TsootrError(
+        'mail.unsupported',
+        "Brevo's API cannot send inline images (cid): use the smtp transport, or an image at an absolute URL",
+      )
     const person = (a: { address: string; name?: string }) => ({
       email: a.address,
       ...(a.name ? { name: a.name } : {}),
@@ -164,6 +180,8 @@ export function createTransport(name: string, config: TransportConfig, log: Logg
       return new PostmarkTransport(config as unknown as ApiConfig)
     case 'brevo':
       return new BrevoTransport(config as unknown as ApiConfig)
+    case 'alibaba':
+      return new AlibabaTransport(config as unknown as AlibabaConfig)
     case 'log':
       return new LogTransport(log)
     case 'array':
@@ -171,7 +189,7 @@ export function createTransport(name: string, config: TransportConfig, log: Logg
     default:
       throw new TsootrError(
         'mail.unknown_transport',
-        `Unknown mail transport "${config.driver ?? name}" (smtp, resend, postmark, brevo, log, array)`,
+        `Unknown mail transport "${config.driver ?? name}" (smtp, resend, postmark, brevo, alibaba, log, array)`,
       )
   }
 }

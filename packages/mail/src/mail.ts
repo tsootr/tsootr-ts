@@ -1,7 +1,7 @@
 import { type Application, Logger, Translator, TsootrError } from '@tsootr/core'
 import { afterCommit } from '@tsootr/core/internal'
 import { htmlToText, inlineCss, type SafeHtml } from './html'
-import { type Address, type AddressLike, type Attachment, address, type Message } from './message'
+import { type Address, type AddressLike, type Attachment, address, type Message, typeOfName } from './message'
 import type { Transport } from './transports'
 
 /** What a mail's `build` returns. `html` may be a string or an `html` template; `text` defaults to the HTML's text. */
@@ -53,6 +53,22 @@ export function defineMail<P>(definition: MailDefinition<P>): MailDefinition<P> 
   return definition
 }
 
+/**
+ * Every `cid:` the HTML shows must be an inline attachment, each id once: a broken image is caught when the mail is
+ * rendered (in development, in `tsootr mail:preview`), not in a customer's inbox.
+ */
+function checkInline(mail: string, html: string | undefined, attachments: Attachment[]): void {
+  const ids = attachments.flatMap((a) => (a.cid ? [a.cid] : []))
+  const twice = ids.find((id, i) => ids.indexOf(id) !== i)
+  if (twice) throw new TsootrError('mail.duplicate_inline', `${mail}: two inline attachments have the cid "${twice}"`)
+  for (const [, id] of (html ?? '').matchAll(/["'(]cid:([^"')\s]+)/g))
+    if (!ids.includes(id as string))
+      throw new TsootrError(
+        'mail.missing_inline',
+        `${mail}: the HTML shows cid:${id}, but no attachment has cid "${id}" (attachments: [{ …, cid: '${id}' }])`,
+      )
+}
+
 /** Who receives a mail, and in which locale it is written. */
 export type MailOptions = {
   to: AddressLike | AddressLike[]
@@ -60,6 +76,8 @@ export type MailOptions = {
   bcc?: AddressLike | AddressLike[]
   /** The recipient's locale. Default: `i18n.default`. */
   locale?: string
+  /** Files for this send only, after those of `build()`: `fileAttachment(path)`, `diskAttachment(disk, key)`. */
+  attachments?: Attachment[]
 }
 
 /** `config/mail.ts`. */
@@ -109,6 +127,10 @@ export class Mailer {
     const from = content.from ?? this.config.from
     if (!from) throw new TsootrError('mail.no_from', 'No sender: set mail.from in config/mail.ts, or `from` in build()')
     const html = content.html === undefined ? undefined : await inlineCss(String(content.html))
+    const attachments = [...(content.attachments ?? []), ...(options.attachments ?? [])].map((a) =>
+      a.type ? a : { ...a, type: typeOfName(a.name) },
+    )
+    checkInline(mail.name, html, attachments)
     return {
       from: address(from),
       to,
@@ -118,7 +140,7 @@ export class Mailer {
       subject: content.subject,
       html,
       text: content.text ?? (html !== undefined ? htmlToText(html) : undefined),
-      attachments: content.attachments ?? [],
+      attachments,
       tags: content.tags ?? [mail.name],
       headers: content.headers ?? {},
     }

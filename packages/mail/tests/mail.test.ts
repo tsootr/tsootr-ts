@@ -300,7 +300,11 @@ describe('HTTP API transports', () => {
       expect((await new BrevoTransport({ apiKey: 'k', endpoint }).send(message)).id).toBe('b1')
       expect(calls.map((c) => c.path)).toEqual(['/emails', '/email', '/v3/smtp/email'])
       expect(calls[0]?.headers.get('authorization')).toBe('Bearer k')
-      expect(calls[0]?.body).toMatchObject({ to: ['Ada <ada@example.test>'], subject: 'Welcome Ada' })
+      expect(calls[0]?.body).toMatchObject({
+        to: ['Ada <ada@example.test>'],
+        subject: 'Welcome Ada',
+        tags: [{ name: 'tag', value: 'users_welcome' }], // Resend accepts no dot in a tag
+      })
       expect(calls[1]?.headers.get('x-postmark-server-token')).toBe('k')
       expect(calls[1]?.body).toMatchObject({ To: 'Ada <ada@example.test>', Tag: 'users.welcome' })
       expect(calls[2]?.body).toMatchObject({

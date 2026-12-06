@@ -2,6 +2,21 @@
 
 Every `@tsootr/*` package and `create-tsootr` share one version.
 
+## 0.2.1
+
+- @tsootr/mail: the `alibaba` transport sends through Alibaba Cloud DirectMail's `SingleSendMail` API
+  (`accessKeyId`, `accessKeySecret`, `region`). The API has no Cc, at most 2 Bcc, no attachments and no custom
+  headers, so such a message is refused (`mail.unsupported`) and the error points to DirectMail's SMTP service.
+  New apps read `ALIBABA_ACCESS_KEY_ID`, `ALIBABA_ACCESS_KEY_SECRET` and `ALIBABA_MAIL_REGION`.
+- @tsootr/mail: Resend tags are sent with only the characters Resend accepts (`users.welcome` → `users_welcome`),
+  and a distinct name each (`tag`, `tag_2`…). The default tag, the mail's name, has a dot.
+- @tsootr/mail: inline images. An attachment with a `cid` is shown in the HTML (`<img src="cid:logo">`) and sent in
+  multipart/related; `render()` fails with `mail.missing_inline` when the HTML shows a `cid:` no attachment has.
+  Resend and Postmark send the content id; Brevo, which cannot, refuses with `mail.unsupported`.
+- @tsootr/mail: `attachments` in the send options (`send`, `queue`, `render`) add files for one send;
+  `fileAttachment(path)` and `diskAttachment(disk, key)` read a file into an attachment. An attachment's type defaults
+  to its extension's MIME type.
+
 ## 0.2.0
 
 - Log alerts (RFC 0003 §5): `log.targets` sends entries to `discord` and `slack` (an incoming-webhook URL), to SMS

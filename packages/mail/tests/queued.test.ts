@@ -13,7 +13,11 @@ const receipt = defineMail({
   build: (_ctx, { ref }: { ref: string }) => ({
     subject: `Receipt ${ref}`,
     text: `Thanks for ${ref}`,
-    attachments: [{ name: 'receipt.pdf', content: new Uint8Array([37, 80, 68, 70]), type: 'application/pdf' }],
+    html: `<img src="cid:logo"><p>Thanks for ${ref}</p>`,
+    attachments: [
+      { name: 'receipt.pdf', content: new Uint8Array([37, 80, 68, 70]), type: 'application/pdf' },
+      { name: 'logo.png', content: new Uint8Array([137, 80, 78, 71]), cid: 'logo' },
+    ],
   }),
 })
 
@@ -54,5 +58,6 @@ describe.skipIf(!DATABASE_URL)('with @tsootr/queue', () => {
     const [sent] = (mailer.transport as ArrayTransport).messages
     expect(sent?.subject).toBe('Receipt INV-7')
     expect([...((sent?.attachments[0]?.content as Uint8Array) ?? [])]).toEqual([37, 80, 68, 70])
+    expect(sent?.attachments[1]).toMatchObject({ name: 'logo.png', type: 'image/png', cid: 'logo' }) // the job keeps it inline
   })
 })

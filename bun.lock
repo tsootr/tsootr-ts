@@ -25,7 +25,7 @@
     },
     "packages/auth": {
       "name": "@tsootr/auth",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "devDependencies": {
         "@tsootr/cache": "workspace:^",
         "@tsootr/notification": "workspace:^",
@@ -45,7 +45,7 @@
     },
     "packages/cache": {
       "name": "@tsootr/cache",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "peerDependencies": {
         "@tsootr/core": "workspace:^",
         "@tsootr/database": "workspace:^",
@@ -53,7 +53,7 @@
     },
     "packages/cli": {
       "name": "@tsootr/cli",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "bin": {
         "tsootr": "./src/bin.ts",
       },
@@ -76,25 +76,25 @@
     },
     "packages/core": {
       "name": "@tsootr/core",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "peerDependencies": {
         "@tsootr/validation": "workspace:^",
       },
     },
     "packages/create-tsootr": {
       "name": "create-tsootr",
-      "version": "0.2.0",
+      "version": "0.2.1",
     },
     "packages/database": {
       "name": "@tsootr/database",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "peerDependencies": {
         "@tsootr/core": "workspace:^",
       },
     },
     "packages/http": {
       "name": "@tsootr/http",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "peerDependencies": {
         "@tsootr/core": "workspace:^",
         "@tsootr/validation": "workspace:^",
@@ -102,7 +102,7 @@
     },
     "packages/mail": {
       "name": "@tsootr/mail",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "devDependencies": {
         "@tsootr/database": "workspace:^",
         "@tsootr/queue": "workspace:^",
@@ -117,7 +117,7 @@
     },
     "packages/notification": {
       "name": "@tsootr/notification",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "devDependencies": {
         "@tsootr/database": "workspace:^",
         "@tsootr/mail": "workspace:^",
@@ -137,7 +137,7 @@
     },
     "packages/queue": {
       "name": "@tsootr/queue",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "peerDependencies": {
         "@tsootr/core": "workspace:^",
         "@tsootr/database": "workspace:^",
@@ -145,7 +145,7 @@
     },
     "packages/storage": {
       "name": "@tsootr/storage",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "peerDependencies": {
         "@tsootr/core": "workspace:*",
         "@tsootr/http": "workspace:*",
@@ -156,7 +156,7 @@
     },
     "packages/telemetry": {
       "name": "@tsootr/telemetry",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "peerDependencies": {
         "@tsootr/core": "workspace:*",
         "@tsootr/database": "workspace:*",
@@ -171,7 +171,7 @@
     },
     "packages/testing": {
       "name": "@tsootr/testing",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "peerDependencies": {
         "@tsootr/auth": "workspace:^",
         "@tsootr/cache": "workspace:^",
@@ -200,11 +200,11 @@
     },
     "packages/validation": {
       "name": "@tsootr/validation",
-      "version": "0.2.0",
+      "version": "0.2.1",
     },
     "packages/vue": {
       "name": "@tsootr/vue",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "devDependencies": {
         "sass": "1.108.2",
         "vue": "3.5.47",
