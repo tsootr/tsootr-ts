@@ -69,6 +69,7 @@ export {
   BindingNotFoundError,
   CircularDependencyError,
   ConflictError,
+  errorText,
   ForbiddenError,
   HttpError,
   NotFoundError,

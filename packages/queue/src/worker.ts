@@ -1,5 +1,5 @@
 import { hostname } from 'node:os'
-import { type Application, createContext, Logger, Metrics, Tracer, ValidationError } from '@tsootr/core'
+import { type Application, createContext, errorText, Logger, Metrics, Tracer, ValidationError } from '@tsootr/core'
 import { runInContext } from '@tsootr/core/internal'
 import { sql } from '@tsootr/database'
 import { type Envelope, retryDelay } from './envelope'
@@ -235,7 +235,7 @@ export class Worker {
         await db.exec(sql`
           insert into tsootr_failed_jobs (id, queue, name, envelope, error)
           values (${envelope.id}, ${envelope.queue}, ${envelope.name}, ${sql.json(envelope)}::jsonb,
-                  ${error.stack ?? error.message})
+                  ${errorText(error)})
           on conflict (id) do update set envelope = excluded.envelope, error = excluded.error, failed_at = now()`)
         await db.exec(sql`delete from tsootr_jobs where id = ${envelope.id}`)
       }),

@@ -4,6 +4,7 @@ import {
   type CommandClass,
   ConsoleIO,
   EnvError,
+  errorText,
   fromModules,
   parseArgs,
   TsootrError,
@@ -56,11 +57,7 @@ export class CliKernel {
         return EXIT.config
       }
       const message =
-        error instanceof TsootrError
-          ? error.message
-          : error instanceof Error
-            ? (error.stack ?? error.message)
-            : String(error)
+        error instanceof TsootrError ? error.message : error instanceof Error ? errorText(error) : String(error)
       this.io.error(`✗ ${message}\n`)
       return EXIT.failure
     }

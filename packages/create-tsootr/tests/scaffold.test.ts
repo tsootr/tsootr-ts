@@ -116,35 +116,49 @@ describe.skipIf(!DATABASE_URL)('the new app runs', () => {
     expect(await tsootr('db:seed')).toMatchObject({ code: 0 })
   }, 120_000)
 
-  test('serve answers /_health and the todos API', async () => {
-    const port = 20_000 + Math.floor(Math.random() * 20_000)
+  test('serve answers /_health and the todos API, then stops cleanly on SIGTERM', async () => {
+    // PORT=0: the OS picks a free port (a random one could already be in use), read back from `http.listening`
     const proc = Bun.spawn([process.execPath, '--no-env-file', CLI, 'serve'], {
       cwd: app,
-      env: { ...env, PORT: String(port) },
+      env: { ...env, PORT: '0', LOG_FORMAT: 'json' },
       stdout: 'pipe',
       stderr: 'pipe',
     })
-    try {
-      let health = 0
-      for (let i = 0; i < 100 && health !== 200; i++) {
-        health = await fetch(`http://localhost:${port}/_health`).then(
-          (r) => r.status,
-          () => 0,
-        )
-        if (health !== 200) await Bun.sleep(100)
-      }
-      expect(health).toBe(200)
-      const created = await fetch(`http://localhost:${port}/todos`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ title: 'From curl' }),
-      })
-      expect(created.status).toBe(201)
-      const list = (await (await fetch(`http://localhost:${port}/todos`)).json()) as { data: { title: string }[] }
-      expect(list.data.map((t) => t.title)).toContain('From curl')
-    } finally {
-      proc.kill('SIGTERM')
-      expect(await proc.exited).toBe(0) // RFC 0001 §5: a graceful shutdown exits 0
+    let said = ''
+    const stderr = new Response(proc.stderr).text()
+    const reader = proc.stdout.getReader()
+    const decoder = new TextDecoder()
+    let base: string | undefined
+    while (!base) {
+      const chunk = await reader.read()
+      if (chunk.done) break
+      said += decoder.decode(chunk.value)
+      base = /"msg":"http\.listening".*?"url":"(http:\/\/[^"]+?)\/?"/.exec(said)?.[1]
     }
+    const reading = (async () => {
+      for (let c = await reader.read(); !c.done; c = await reader.read()) said += decoder.decode(c.value)
+    })()
+
+    const health = base ? (await fetch(`${base}/_health`)).status : 0
+    const created = base
+      ? await fetch(`${base}/todos`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ title: 'From curl' }),
+        })
+      : undefined
+    const list = base ? ((await (await fetch(`${base}/todos`)).json()) as { data: { title: string }[] }) : undefined
+    proc.kill('SIGTERM')
+    const code = await proc.exited
+    await reading
+    said += await stderr
+
+    expect(health, said).toBe(200)
+    expect(created?.status, said).toBe(201)
+    expect(
+      list?.data.map((t) => t.title),
+      said,
+    ).toContain('From curl')
+    expect(code, said).toBe(0) // RFC 0001 §5: a graceful shutdown exits 0
   }, 60_000)
 })

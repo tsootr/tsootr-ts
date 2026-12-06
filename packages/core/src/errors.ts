@@ -111,3 +111,15 @@ export class TooManyRequestsError extends HttpError {
     })
   }
 }
+
+/**
+ * `Name: message` followed by the stack frames, for places that store or print one string (the failed-jobs table, the
+ * CLI). Bun sometimes gives an `error.stack` whose first line is only the name, without the message: this puts it back.
+ */
+export function errorText(error: Error): string {
+  const head = error.message ? `${error.name}: ${error.message}` : error.name
+  const stack = error.stack ?? ''
+  if (stack.startsWith(head)) return stack
+  const frames = stack.split('\n').filter((line) => /^\s+at /.test(line))
+  return [head, ...frames].join('\n')
+}
