@@ -1,0 +1,5 @@
+# Used by `tsootr test`, over .env. Safe to commit: a local database and a key used only by tests.
+DATABASE_URL=postgres://tsootr:tsootr@localhost:5432/{{db}}_test
+TSOOTR_APP_KEY={{testKey}}
+MAIL_TRANSPORT=log
+LOG_LEVEL=warn

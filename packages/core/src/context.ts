@@ -90,14 +90,25 @@ export function runInContext<T>(ambient: Ambient, fn: () => T): T {
   return storage.run(ambient, fn)
 }
 
-/** The ambient store of the current unit of work, or undefined outside any. */
+/**
+ * Used when no unit of work is running. Only the test kit sets it, for one test at a time: `bun test` runs hooks and
+ * test bodies in separate async chains, so `AsyncLocalStorage.enterWith()` in a `beforeEach` never reaches the test.
+ */
+let testAmbient: Ambient | undefined
+
+/** Set (or clear, with `undefined`) the store used outside any unit of work. The test kit's per-test context. */
+export function setTestContext(ambient: Ambient | undefined): void {
+  testAmbient = ambient
+}
+
+/** The ambient store of the current unit of work (or the test kit's), or undefined outside any. */
 export function currentContext(): Ambient | undefined {
-  return storage.getStore()
+  return storage.getStore() ?? testAmbient
 }
 
 /** The app of the current unit of work. Internal plumbing only: app code receives `ctx.app`. */
 export function currentApp(): Application {
-  const app = storage.getStore()?.app
+  const app = currentContext()?.app
   if (!app)
     throw new TsootrError(
       'app.no_context',

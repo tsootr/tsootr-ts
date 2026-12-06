@@ -21,7 +21,7 @@ import type { Worker, WorkerOptions } from './worker'
 declare module '@tsootr/core' {
   interface ModuleRoles {
     /** The module's jobs, registered at boot. */
-    jobs?: JobDefinition<never>[]
+    jobs?: JobDefinition[]
     /** The module's schedule, fired by `schedule:run`. */
     schedule?: ScheduleDefinition
   }
@@ -29,7 +29,7 @@ declare module '@tsootr/core' {
 
 export type QueueConfig = {
   /** Jobs outside any module, registered after the modules' (RFC 0002: listed explicitly, never discovered). */
-  jobs?: JobDefinition<never>[]
+  jobs?: JobDefinition[]
   /** Schedules outside any module, fired by `schedule:run` with the modules'. */
   schedule?: ScheduleDefinition[]
   /** The default time zone of schedule entries. Default `'UTC'`. */
@@ -106,11 +106,7 @@ export class QueueProvider extends ServiceProvider {
 
   boot() {
     const queue = this.app.resolve(Queue)
-    queue.register(
-      queuedListener as JobDefinition<never>,
-      ...fromModules(this.app.modules, 'jobs'),
-      ...(this.config().jobs ?? []),
-    )
+    queue.register(queuedListener, ...fromModules(this.app.modules, 'jobs'), ...(this.config().jobs ?? []))
     this.observeQueues(queue)
     this.app.resolve(EventBus).dispatchQueued = async ({ listener, event, payload, options }) => {
       await queue.dispatch(

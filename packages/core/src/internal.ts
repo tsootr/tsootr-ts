@@ -8,5 +8,6 @@ export {
   currentApp,
   currentContext,
   runInContext,
+  setTestContext,
   type TransactionHooks,
 } from './context'

@@ -64,8 +64,8 @@ export class Application extends Container {
     this.singleton(Logger, () => {
       const options = (this.config('log') as LoggerOptions | undefined) ?? {}
       // the process name (`[processes.<name>]` of tsootr.toml, set by `tsootr dev` and the platform) on every line
-      const role = process.env.TSOOTR_PROCESS
-      return new Logger(role ? { ...options, bindings: { role, ...options.bindings } } : options)
+      const name = process.env.TSOOTR_PROCESS
+      return new Logger(name ? { ...options, bindings: { process: name, ...options.bindings } } : options)
     })
     this.singleton(EventBus, (c) => new EventBus(this, c.resolve(Logger)))
     this.singleton(Translator, () =>

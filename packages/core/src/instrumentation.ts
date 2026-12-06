@@ -30,7 +30,7 @@ export type Observation = {
   traceId?: string
   userId?: string
   /** The process name from tsootr.toml: `web`, `worker`, `scheduler`… (`TSOOTR_PROCESS`). */
-  role?: string
+  process?: string
   data: Record<string, unknown>
 }
 
@@ -77,7 +77,7 @@ export class Instrumentation {
       if ((typeof value === 'string' && value) || typeof value === 'number' || typeof value === 'bigint')
         observation[field] = String(value)
     }
-    if (process.env.TSOOTR_PROCESS) observation.role = process.env.TSOOTR_PROCESS
+    if (process.env.TSOOTR_PROCESS) observation.process = process.env.TSOOTR_PROCESS
     for (const fn of this.observers) {
       try {
         fn(observation)

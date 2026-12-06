@@ -113,15 +113,43 @@ describe('Logger', () => {
 })
 
 describe('Logger targets (M11)', () => {
-  const saved = { level: process.env.LOG_LEVEL, format: process.env.LOG_FORMAT, role: process.env.TSOOTR_PROCESS }
+  const saved = {
+    level: process.env.LOG_LEVEL,
+    format: process.env.LOG_FORMAT,
+    process: process.env.TSOOTR_PROCESS,
+    env: process.env.TSOOTR_ENV,
+  }
   afterEach(() => {
     for (const [k, v] of [
       ['LOG_LEVEL', saved.level],
       ['LOG_FORMAT', saved.format],
-      ['TSOOTR_PROCESS', saved.role],
+      ['TSOOTR_PROCESS', saved.process],
+      ['TSOOTR_ENV', saved.env],
     ] as const)
       if (v === undefined) delete process.env[k]
       else process.env[k] = v
+  })
+
+  test('RFC 0003 defaults: pretty and debug in development (the default env), json and info otherwise', () => {
+    delete process.env.LOG_LEVEL
+    delete process.env.LOG_FORMAT
+    const lines = (env: string | undefined) => {
+      if (env === undefined) delete process.env.TSOOTR_ENV
+      else process.env.TSOOTR_ENV = env
+      const out: string[] = []
+      const log = new Logger({ write: (line) => out.push(line) })
+      log.debug('hello', { n: 1 })
+      log.info('hello', { n: 1 })
+      return out
+    }
+    const dev = lines(undefined)
+    expect(dev).toHaveLength(2)
+    expect(dev[1]).toMatch(/^\d\d:\d\d:\d\d INFO {2}hello/)
+    const prod = lines('production')
+    expect(prod).toHaveLength(1)
+    expect(JSON.parse(prod[0] as string)).toMatchObject({ level: 'info', msg: 'hello', n: 1 })
+    process.env.LOG_FORMAT = 'json'
+    expect(JSON.parse(lines('development')[0] as string)).toMatchObject({ level: 'debug' })
   })
 
   test('several targets, each with its own level and format', () => {
@@ -201,7 +229,7 @@ describe('Logger targets (M11)', () => {
     const app = new Application({ configs: { log: { write: (l: string) => lines.push(l) } } })
     await app.start()
     app.resolve(Logger).info('up')
-    expect(JSON.parse(lines[0] as string)).toMatchObject({ msg: 'up', role: 'worker' })
+    expect(JSON.parse(lines[0] as string)).toMatchObject({ msg: 'up', process: 'worker' })
     await app.shutdown()
   })
 })

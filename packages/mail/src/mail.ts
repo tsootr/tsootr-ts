@@ -74,7 +74,7 @@ export type MailConfig = {
    */
   queue?: string
   /** Mails served by `tsootr mail:preview` (those with `preview()`). */
-  previews?: MailDefinition<never>[]
+  previews?: MailDefinition[]
 }
 
 const list = (value: AddressLike | AddressLike[] | undefined): Address[] =>

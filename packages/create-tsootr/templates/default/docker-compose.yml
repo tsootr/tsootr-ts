@@ -1,0 +1,14 @@
+# Local services: `docker compose up -d`. One Postgres runs the database, the queue, the cache and the sessions.
+services:
+  postgres:
+    image: postgres:17
+    environment: { POSTGRES_USER: tsootr, POSTGRES_PASSWORD: tsootr, POSTGRES_DB: {{db}} }
+    ports: ["5432:5432"]
+    volumes:
+      - ./compose/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - postgres:/var/lib/postgresql/data
+  mailpit:
+    image: axllent/mailpit
+    ports: ["1025:1025", "8025:8025"]
+volumes:
+  postgres:

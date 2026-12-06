@@ -36,9 +36,12 @@ export type LogTarget = { level?: LogLevel; format?: LogFormat } & (
 )
 
 export type LoggerOptions = {
-  /** Default: `LOG_LEVEL`, else `info`. */
+  /** Default: `LOG_LEVEL`, else `debug` in development and `info` otherwise (RFC 0003). */
   level?: LogLevel
-  /** `json` (one line per entry, for production) or `pretty` (for a terminal). Default: `LOG_FORMAT`, else `json`. */
+  /**
+   * `json` (one line per entry, for production) or `pretty` (for a terminal). Default: `LOG_FORMAT`, else `pretty`
+   * in development and `json` otherwise (RFC 0003).
+   */
   format?: LogFormat
   /** Where lines go (default: stdout). */
   targets?: readonly LogTarget[]
@@ -116,8 +119,12 @@ export class Logger {
     }
     const envLevel = process.env.LOG_LEVEL?.toLowerCase()
     const envFormat = process.env.LOG_FORMAT?.toLowerCase()
-    const level = options.level ?? (envLevel && LEVEL_NAMES.has(envLevel) ? (envLevel as LogLevel) : 'info')
-    const format: LogFormat = options.format ?? (envFormat === 'pretty' ? 'pretty' : 'json')
+    // RFC 0003: TSOOTR_ENV defaults to development, where a terminal reads the logs
+    const development = (process.env.TSOOTR_ENV ?? 'development') === 'development'
+    const level =
+      options.level ?? (envLevel && LEVEL_NAMES.has(envLevel) ? (envLevel as LogLevel) : development ? 'debug' : 'info')
+    const format: LogFormat =
+      options.format ?? (envFormat === 'pretty' || envFormat === 'json' ? envFormat : development ? 'pretty' : 'json')
     this.redactKeys = [...DEFAULT_REDACT, ...(options.redact ?? [])].map((k) => k.toLowerCase())
     // children share their parent's sinks (one open file, not one per child)
     this.sinks =

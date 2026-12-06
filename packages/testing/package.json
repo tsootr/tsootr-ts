@@ -6,7 +6,7 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tsootr/kit-ts.git",
+    "url": "git+https://github.com/tsootr/tsootr-ts.git",
     "directory": "packages/testing"
   },
   "keywords": [

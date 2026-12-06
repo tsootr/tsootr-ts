@@ -52,7 +52,7 @@ export class CliKernel {
         return EXIT.usage
       }
       if (error instanceof EnvError) {
-        this.io.error(`✗ ${error.message}\n`)
+        this.io.error(`${error.message}\n`) // already starts with "✖ Invalid environment"
         return EXIT.config
       }
       const message =

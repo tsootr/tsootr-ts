@@ -45,7 +45,9 @@ export async function createCli(options: {
       app = await create()
     } else app = new Application({ root })
   } catch (error) {
-    process.stderr.write(`✗ ${error instanceof Error ? error.message : String(error)}\n`)
+    // an EnvError's message is already headed "✖ Invalid environment"
+    const message = error instanceof Error ? error.message : String(error)
+    process.stderr.write(error instanceof EnvError ? `${message}\n` : `✗ ${message}\n`)
     return error instanceof EnvError ? EXIT.config : EXIT.failure
   }
   return { app, kernel: new CliKernel(app) }

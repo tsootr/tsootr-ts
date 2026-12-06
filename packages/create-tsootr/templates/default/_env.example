@@ -1,0 +1,13 @@
+# Local settings, read by every `tsootr` command (RFC 0003). Production uses the platform's environment instead.
+TSOOTR_ENV=development
+TSOOTR_APP_KEY=
+TSOOTR_APP_URL=http://localhost:3000
+DATABASE_URL=postgres://tsootr:tsootr@localhost:5432/{{db}}
+
+# Mail: `log` prints mails; Mailpit (docker compose) shows them at http://localhost:8025
+MAIL_TRANSPORT=smtp
+SMTP_HOST=localhost
+SMTP_PORT=1025
+MAIL_FROM="{{title}} <hello@example.test>"
+
+TODOS_REMINDERS_TO=you@example.test

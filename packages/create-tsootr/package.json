@@ -6,19 +6,24 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tsootr/kit-ts.git",
+    "url": "git+https://github.com/tsootr/tsootr-ts.git",
     "directory": "packages/create-tsootr"
   },
   "keywords": [
     "tsootr",
     "bun",
-    "framework"
+    "framework",
+    "create"
   ],
+  "bin": {
+    "create-tsootr": "./src/bin.ts"
+  },
   "exports": {
     ".": "./src/index.ts"
   },
   "files": [
     "src",
+    "templates",
     "README.md"
   ],
   "engines": {

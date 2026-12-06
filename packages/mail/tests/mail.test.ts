@@ -19,6 +19,7 @@ import {
   sendSmtp,
   toMime,
 } from '../src'
+import { address } from '../src/message'
 
 const translator = new Translator(
   { locales: ['en', 'fr'], default: 'en' },
@@ -130,6 +131,14 @@ describe('defineMail and Mailer', () => {
     await expect(new Mailer(app, {}, transport).send(welcome, { name: 'A' }, { to: 'a@x.test' })).rejects.toThrow(
       /mail.from/,
     )
+  })
+
+  test("addresses: 'Name <a@b.c>' as MAIL_FROM writes it, plain, or objects", () => {
+    expect(address('Acme Shop <hello@acme.test>')).toEqual({ address: 'hello@acme.test', name: 'Acme Shop' })
+    expect(address('"Acme, Inc." <hello@acme.test>')).toEqual({ address: 'hello@acme.test', name: 'Acme, Inc.' })
+    expect(address('<hello@acme.test>')).toEqual({ address: 'hello@acme.test' })
+    expect(address(' hello@acme.test ')).toEqual({ address: 'hello@acme.test' })
+    expect(() => address('Acme <not an address>')).toThrow(/not an email address/)
   })
 
   test('queue() without @tsootr/queue: sent after the current task, not before', async () => {

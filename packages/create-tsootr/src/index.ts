@@ -1,6 +1,5 @@
 /**
- * create-tsootr: Create a Tsootr Kit TS app: bun create tsootr <dir>.
- *
- * Placeholder. Implemented in milestone M4 (docs/framework/03-ts-kit-plan.md).
+ * create-tsootr: makes a new Tsootr Kit TS app (`bun create tsootr <dir>`). `scaffold()` is exported for tools and
+ * tests.
  */
-export {}
+export { DEV_PACKAGES, names, PACKAGES, packageJson, type ScaffoldOptions, scaffold, VERSION } from './scaffold'

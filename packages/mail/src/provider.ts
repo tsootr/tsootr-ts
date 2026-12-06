@@ -6,7 +6,7 @@ import { type MailConfig, type MailDefinition, Mailer } from './mail'
 declare module '@tsootr/core' {
   interface ModuleRoles {
     /** The module's mails shown by `mail:preview` (those with a `preview`). */
-    mails?: MailDefinition<never>[]
+    mails?: MailDefinition[]
   }
 }
 

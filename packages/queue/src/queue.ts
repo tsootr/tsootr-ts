@@ -50,7 +50,7 @@ export type QueueStats = { queue: string; ready: number; delayed: number; reserv
  * ```
  */
 export class Queue {
-  private readonly jobs = new Map<string, JobDefinition<never>>()
+  private readonly jobs = new Map<string, JobDefinition>()
 
   constructor(
     readonly db: Database,
@@ -60,7 +60,7 @@ export class Queue {
   ) {}
 
   /** Make jobs runnable by this process's workers. Two different jobs with one name is an error. */
-  register(...jobs: JobDefinition<never>[]): this {
+  register(...jobs: JobDefinition[]): this {
     for (const job of jobs) {
       const known = this.jobs.get(job.name)
       if (known && known !== job)
@@ -72,12 +72,12 @@ export class Queue {
 
   /** The registered job with this name. */
   find(name: string): JobDefinition<unknown> | undefined {
-    return this.jobs.get(name) as JobDefinition<unknown> | undefined
+    return this.jobs.get(name)
   }
 
   /** Every registered job, in registration order. */
   registered(): JobDefinition<unknown>[] {
-    return [...this.jobs.values()] as JobDefinition<unknown>[]
+    return [...this.jobs.values()]
   }
 
   /**

@@ -21,11 +21,17 @@ export type Message = {
   headers: Record<string, string>
 }
 
-/** Normalise `'a@b.c'`, `{ email, name }` or `{ address, name }`; throws `mail.bad_address`. */
+/**
+ * Normalise `'a@b.c'`, `'Name <a@b.c>'` (the form `MAIL_FROM` usually takes), `{ email, name }` or
+ * `{ address, name }`; throws `mail.bad_address`.
+ */
 export function address(value: AddressLike): Address {
+  const named = typeof value === 'string' ? /^\s*"?([^"<]*?)"?\s*<([^<>]+)>\s*$/.exec(value) : null
   const a =
     typeof value === 'string'
-      ? { address: value }
+      ? named
+        ? { address: named[2] as string, name: named[1] || undefined }
+        : { address: value.trim() }
       : 'email' in value
         ? { address: value.email, name: value.name ?? undefined }
         : { address: value.address, name: value.name ?? undefined }

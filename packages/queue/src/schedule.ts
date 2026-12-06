@@ -30,7 +30,7 @@ export class ScheduleEntry {
 
   constructor(
     public name: string,
-    readonly job?: JobDefinition<never>,
+    readonly job?: JobDefinition,
     readonly payload?: unknown,
     readonly task?: Task,
   ) {}
@@ -158,7 +158,7 @@ export class ScheduleBuilder {
 
   /** Dispatch this job on time (the work runs on the workers; the scheduler stays light). Named after the job. */
   job<P>(job: JobDefinition<P>, ...payload: P extends undefined ? [] : [P]): ScheduleEntry {
-    return this.add(new ScheduleEntry(job.name, job as JobDefinition<never>, payload[0]))
+    return this.add(new ScheduleEntry(job.name, job, payload[0]))
   }
   /** Run a small task inline, in the scheduler process (keep it fast; dispatch a job for real work). */
   call(name: string, task: Task): ScheduleEntry {
