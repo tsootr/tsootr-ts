@@ -298,7 +298,7 @@ export class DbDiffCommand extends DatabaseCommand {
  */
 export class DbReencryptCommand extends DatabaseCommand {
   static signature = 'db:reencrypt'
-  static description = 'Re-encrypt encrypted columns made with a previous key (after tsootr key:rotate)'
+  static description = 'Re-encrypt encrypted columns made with a previous key (after a key rotation)'
   static args = { batch: flag.number().default(500).describe('Rows read at a time') }
 
   async handle({ batch }: Command.Args<typeof DbReencryptCommand>) {

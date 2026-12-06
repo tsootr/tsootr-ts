@@ -85,12 +85,15 @@ export class HttpProvider extends ServiceProvider {
     kernel.global.push(securityHeaders(), bodyLimit(config.bodyLimit ?? '1mb'), ...(config.middleware ?? []))
 
     if (config.health !== false) {
-      router.load((r) => {
-        // RFC 0004: the platform probes `/_health` (ready: every health check passes)
-        r.get('/_health', () => kernel.health('ready')).name('health')
-        r.get('/health/live', () => kernel.health('live')).name('health.live')
-        r.get('/health/ready', () => kernel.health('ready')).name('health.ready')
-      })
+      // `static: false`: probes, not pages, for `tsootr build --static` (RFC 0012 §8)
+      router.load((r) =>
+        r.group({ static: false }, (r) => {
+          // RFC 0004: the platform probes `/_health` (ready: every health check passes)
+          r.get('/_health', () => kernel.health('ready')).name('health')
+          r.get('/health/live', () => kernel.health('live')).name('health.live')
+          r.get('/health/ready', () => kernel.health('ready')).name('health.ready')
+        }),
+      )
     }
     router.groups.web = {
       middleware: [

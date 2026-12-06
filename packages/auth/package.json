@@ -1,6 +1,6 @@
 {
   "name": "@tsootr/auth",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Sessions, API tokens, passwords, phone + OTP, policies.",
   "license": "MIT",
   "author": "Tsootr",

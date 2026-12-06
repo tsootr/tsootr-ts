@@ -31,8 +31,8 @@ export const OrderStatus = states({ pending: ['paid', 'cancelled'], paid: ['ship
 
 | | |
 |---|---|
-| `Application` | `useProviders([...])`, `boot()`, `shutdown()`, `resolve(X)`, `config(path)`, `handleSignals()` |
-| `ServiceProvider` | `register()`, `boot()`, `shutdown()`; `requires` orders them |
+| `Application` | `useProviders([...])`, `start()`, `shutdown()`, `resolve(X)`, `config(path)`, `handleSignals()` |
+| `ServiceProvider` | `register()`, `boot()`, `shutdown()`; `static dependsOn` orders them |
 | `@inject(...deps)`, `Container`, `token()` | Singleton, scoped (one per Context) and transient lifetimes; circular and scope errors name the whole chain |
 | `Context` | `ctx.get(X)`, `ctx.app`, `ctx.kind` (`http`, `job`, `command`…), `ctx.signal` |
 | `defineEnv`, `defineConfig` | The environment checked with `v` schemas, every problem listed at once; `v.secret()` values are redacted |

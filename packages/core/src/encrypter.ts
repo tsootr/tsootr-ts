@@ -22,7 +22,7 @@ export function parseKeys(value: string | readonly string[] | undefined): string
 /**
  * Encryption and signatures with the app key, and key rotation. New values use `TSOOTR_APP_KEY`; values made with a key
  * listed in `TSOOTR_APP_PREVIOUS_KEYS` still decrypt and verify, so the key can change without logging everyone out or
- * losing encrypted columns (`tsootr key:rotate` explains the steps). Used by encrypted columns, signed URLs, magic
+ * losing encrypted columns (see the key rotation steps in core's docs/api.md). Used by encrypted columns, signed URLs, magic
  * links and two-factor secrets.
  */
 export class Encrypter {

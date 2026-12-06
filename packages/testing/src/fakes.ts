@@ -70,7 +70,8 @@ const installers: { [K in keyof TestFakes]: (app: Application) => Promise<TestFa
   queue: async (app) => {
     const { Queue, QueueFake } = await peer<QueueModule>('@tsootr/queue')
     const fake = new QueueFake(app.resolve(Clock))
-    fake.register(...app.resolve(Queue).registered())
+    const queue: InstanceType<QueueModule['Queue']> = app.resolve(Queue) // `any` without the peer, not `unknown`
+    fake.register(...queue.registered())
     app.swap(Queue, fake)
     return fake
   },

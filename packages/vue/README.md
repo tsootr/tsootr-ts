@@ -124,6 +124,7 @@ views.onRender((page, props, ctx) => …)                 // told of every page 
 | | |
 |---|---|
 | `tsootr build` | Minified, hashed assets in `public/build/` and `manifest.json` (RFC 0012 §6). One chunk per island; Vue is shared |
+| `tsootr build --static [--out dist]` | Also renders the pages to files, for a static host (RFC 0012 §8). It starts from the GET routes without parameters (a group with `static: false` is left out) and `vue.static.paths`, follows the internal links, copies `public/`, and writes `404.html`. A broken internal link fails the build |
 | `tsootr dev` | Builds at start and on change; open pages update over SSE (`/__tsootr/live`): islands hot-update with their state kept, styles swap, server templates re-render. Only for the processes with a `port` |
 | `tsootr typecheck` | `tsc`, then vue-tsc over templates, props and `view(Page, props)` |
 | `tsootr make:view <module> <name>`, `make:component <module\|ui> <name>` | Generators |

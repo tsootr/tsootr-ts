@@ -200,7 +200,8 @@ export function testApp<const F extends readonly (keyof TestFakes)[] = []>(
     const parts = Object.entries(conditions).map(([key, value]) => {
       const column = sql.ident(key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`))
       if (value === null) return sql`${column} is null`
-      if (value instanceof Op) return value.render(column)
+      // cast: with @tsootr/database missing, `Op` is `any` and `instanceof` would narrow to `{}`
+      if (value instanceof Op) return (value as DatabaseModule['Op']['prototype']).render(column)
       return sql`${column} = ${value}`
     })
     return parts.length ? sql` where ${sql.join(parts, sql` and `)}` : sql``
@@ -243,12 +244,15 @@ export function testApp<const F extends readonly (keyof TestFakes)[] = []>(
     async runSchedule() {
       const a = need()
       const { Scheduler } = await peer<QueueModule>('@tsootr/queue')
-      return a.resolve(Scheduler).runDue(clock.now())
+      // typed through the module: `any`, not `unknown`, in an app without @tsootr/queue (src/peers.ts)
+      const scheduler: InstanceType<QueueModule['Scheduler']> = a.resolve(Scheduler)
+      return scheduler.runDue(clock.now())
     },
     async runJob<P>(job: JobDefinition<P>, ...[payload]: P extends undefined ? [] : [P]) {
       const a = need()
       const { Queue } = await peer<QueueModule>('@tsootr/queue')
-      const envelope = a.resolve(Queue).envelope(job, payload as P)
+      const queue: InstanceType<QueueModule['Queue']> = a.resolve(Queue)
+      const envelope = queue.envelope(job, payload as P)
       const ctx = Object.assign(createContext(a, { kind: 'job' }), { job: envelope }) as JobContext
       return runInContext({ app: a, scope: ctx.scope }, () => job.handle(ctx, envelope.payload as P))
     },
@@ -295,7 +299,7 @@ async function truncateAll(db: Database, { sql }: DatabaseModule): Promise<void>
   if (tables.length)
     await db.exec(
       sql`truncate table ${sql.join(
-        tables.map((t) => sql.ident(t.name)),
+        tables.map((t: { name: string }) => sql.ident(t.name)),
         sql`, `,
       )} restart identity cascade`,
     )

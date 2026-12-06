@@ -51,9 +51,9 @@ await db.many(sql`select * from invoices where total > ${min} and status = any($
 `created_at` and `updated_at` follow the app's `Clock`, so moving the clock in a test moves them too.
 
 **Commands:**
-- `db:migrate [--pretend]`, `db:rollback`, `db:status [--json]`
+- `db:migrate [--seed] [--force]`, `db:rollback`, `db:status [--json]`, `db:fresh` (not in production)
 - `db:seed`, `db:shell`
-- `db:diff` (a migration from the difference between the tables and the database)
+- `db:diff [--sql]` (shows how the tables differ from the database; writes nothing). `make:migration <module> --from-tables` writes the migration
 - `db:reencrypt` (after a key rotation)
 - `make:migration <module> <name>`
 

@@ -7,14 +7,14 @@ recording versions of both and exports to any OpenTelemetry collector over OTLP/
 SigNoz or Tsootr Cloud. It also serves `/metrics` for Prometheus.
 
 ```ts
-// config/telemetry.ts: the standard OTEL_* variables (RFC 0003), through config/env.ts
-export default defineConfig({
+// config/telemetry.ts, listed in config/index.ts: the standard OTEL_* variables (RFC 0003), through config/env.ts
+export default (env: Env) => ({
   serviceName: env.OTEL_SERVICE_NAME,
   process: env.TSOOTR_PROCESS,                 // web | worker | …, as in tsootr.toml
   sampleRate: 0.2,                             // 20% of new traces; failed requests are always kept
   otlp: { endpoint: env.OTEL_EXPORTER_OTLP_ENDPOINT, headers: env.OTEL_EXPORTER_OTLP_HEADERS, logs: 'warn' },
   metrics: { token: env.METRICS_TOKEN },       // GET /metrics with a Bearer token (default: loopback only)
-})
+}) satisfies TelemetryConfig
 
 // providers: list TelemetryProvider first, so it shuts down last and flushes what the others recorded
 ```

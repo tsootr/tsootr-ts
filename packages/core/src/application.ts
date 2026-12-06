@@ -28,7 +28,7 @@ import { Metrics, NoopMetrics, NoopTracer, Tracer } from './telemetry'
 export type ApplicationOptions = {
   /** The app's root directory (where tsootr.toml, config/, modules/ and lang/ live; RFC 0002). */
   root?: string
-  /** Config objects, by section (config/index.ts → `configs`). */
+  /** Config objects, by namespace: what `config/index.ts` builds from its files (`configs()`). */
   configs?: Record<string, unknown>
   /** The app's modules (`modules/<name>/index.ts`, `defineModule`), in the order their contributions apply. */
   modules?: readonly ModuleDefinition[]

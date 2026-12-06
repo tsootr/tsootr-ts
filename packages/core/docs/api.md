@@ -212,8 +212,9 @@ columns, signed URLs, magic links and two-factor secrets use it.
 | `Encrypter.random(bytes?)` | Random base64url |
 | `safeEqual(a, b)`, `hmac(key, data)`, `parseKeys(value)` | Helpers |
 
-Rotating the key: `tsootr key:rotate --write` (new `TSOOTR_APP_KEY`, the old one first in `TSOOTR_APP_PREVIOUS_KEYS`), deploy,
-`tsootr db:reencrypt`, and once links signed before have expired, drop the old key.
+Rotating the key: make a new key with `tsootr key:generate --show`, set it as `TSOOTR_APP_KEY` with the old one first
+in `TSOOTR_APP_PREVIOUS_KEYS`, deploy, run `tsootr db:reencrypt`, and once links signed before have expired, drop the
+old key.
 
 ## Tracing and metrics (`Tracer`, `Metrics`)
 

@@ -8,8 +8,8 @@ Files on disks:
 Uploaded files never go under `public/`. They are read back through a signed URL, or through the URL of a disk that a CDN serves.
 
 ```ts
-// config/storage.ts: the S3_* variables of RFC 0003, through config/env.ts
-export default defineConfig({
+// config/storage.ts, listed in config/index.ts: the S3_* variables of RFC 0003, through config/env.ts
+export default (env: Env) => ({
   default: 'files',
   disks: {
     files: { driver: 's3', endpoint: env.S3_ENDPOINT, bucket: env.S3_BUCKET, region: env.S3_REGION,
@@ -17,7 +17,7 @@ export default defineConfig({
     assets: { driver: 's3', bucket: 'shop-assets', publicUrl: 'https://cdn.shop.example', /* … */ },
     local: { driver: 'local', root: 'storage/app' },
   },
-})
+}) satisfies StorageConfig
 
 // a form upload: a generated name, the type sniffed from the bytes (never trust the client's)
 const key = await ctx.get(Storage).putFile(`invoices/${invoice.id}`, file)

@@ -8,12 +8,12 @@ Shared drivers for core's `Cache`, `Lock`, `RateLimiter` and `SessionStore`:
 The same contract tests run against every driver, so you can switch drivers without changing behaviour.
 
 ```ts
-// config/cache.ts
-export default defineConfig({
+// config/cache.ts, listed in config/index.ts
+export default (env: Env) => ({
   driver: 'database',            // 'database' (default) | 'redis' | 'memory'
   // sessions: 'database',       // default: same as driver
   // redis: { url: env.REDIS_URL, prefix: 'shop:' },
-})
+}) satisfies CacheConfig
 
 // app code: through the contracts, whatever the driver
 const rates = await ctx.get(Cache).remember('fx:MGA', '10m', () => fx.latest('MGA'))

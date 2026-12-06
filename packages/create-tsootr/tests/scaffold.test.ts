@@ -86,6 +86,18 @@ describe.each([...STARTERS])('the %s starter', (starter) => {
     for (const f of files) expect(readFileSync(join(app, f), 'utf8'), f).not.toMatch(/\{\{\w+\}\}/)
   })
 
+  test('config/index.ts lists every config file (RFC 0003 §4: listed, never discovered)', () => {
+    const index = readFileSync(join(app, 'config/index.ts'), 'utf8')
+    const namespaces = files
+      .filter((f) => /^config\/[a-z-]+\.ts$/.test(f) && !['config/env.ts', 'config/index.ts'].includes(f))
+      .map((f) => f.slice('config/'.length, -'.ts'.length))
+    expect(namespaces).toContain('app')
+    for (const name of namespaces) {
+      expect(index, name).toContain(`from './${name}'`)
+      expect(index, name).toContain(`${name}: ${name}(env)`)
+    }
+  })
+
   test('the app type-checks', async () => {
     const proc = Bun.spawn([TSC, '--noEmit', '-p', app], { stdout: 'pipe', stderr: 'pipe' })
     const out = await new Response(proc.stdout).text()

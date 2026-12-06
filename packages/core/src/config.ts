@@ -4,12 +4,13 @@ import { formatMessage, type Schema, type Shape, v } from '@tsootr/validation'
 import { TsootrError } from './errors'
 
 /**
- * The app's config, typed by the app itself (config/index.ts):
+ * The app's config, typed by the app itself. Each namespace has its own file (`config/payments.ts`), and
+ * `config/index.ts` lists them (RFC 0003 §4):
  *
  * ```ts
- * export const configs = { app, database, payments }
+ * export const configs = (env = readEnv()) => ({ app: app(env), database: database(env), payments: payments(env) })
  * declare module '@tsootr/core' {
- *   interface Config extends Typed<typeof configs> {}
+ *   interface Config extends Typed<ReturnType<typeof configs>> {}
  * }
  * ```
  */
@@ -43,7 +44,10 @@ export type ConfigValue<T, P extends string> = P extends `${infer Head}.${infer 
     ? T[P]
     : never
 
-/** A config file: `export default defineConfig({ … })`. Returns the object as is, typed. */
+/**
+ * Types a config object and returns it as is. New apps write each config file as a function of the environment
+ * instead, `export default (env: Env) => ({ … }) satisfies MailConfig`, so every file has the same shape.
+ */
 export function defineConfig<T extends Record<string, unknown>>(config: T): T {
   return config
 }

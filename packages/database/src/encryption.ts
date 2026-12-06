@@ -46,7 +46,7 @@ export function decrypt(stored: string): string {
   }
 }
 
-/** Whether a stored value was encrypted with a previous key (`tsootr key:rotate` re-encrypts those). */
+/** Whether a stored value was encrypted with a previous key (`tsootr db:reencrypt` re-encrypts those). */
 export function needsReencrypt(stored: string): boolean {
   return requireEncrypter().needsReencrypt(stored)
 }

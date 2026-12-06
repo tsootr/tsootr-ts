@@ -25,8 +25,8 @@ export const invoiceReminder = defineMail({
 await ctx.get(Mailer).send(invoiceReminder, { invoice }, { to: customer, locale: customer.locale })
 await ctx.get(Mailer).queue(invoiceReminder, { invoice }, { to: customer })   // rendered now, sent by a worker
 
-// config/mail.ts
-export default defineConfig({
+// config/mail.ts, listed in config/index.ts
+export default (env: Env) => ({
   from: env.MAIL_FROM,
   transport: env.MAIL_TRANSPORT,           // 'smtp' | 'resend' | 'postmark' | 'brevo' | 'log' | 'array'
   transports: {
@@ -35,7 +35,7 @@ export default defineConfig({
   },
   queue: 'mail',
   previews: [invoiceReminder],
-})
+}) satisfies MailConfig
 ```
 
 | | |

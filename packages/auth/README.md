@@ -7,11 +7,11 @@ Who is making the request, and what they may do:
 - Policies and gates.
 
 ```ts
-// config/auth.ts
-export default defineConfig({
+// config/auth.ts, listed in config/index.ts
+export default (_env: Env) => ({
   users: () => import('../modules/accounts/repositories/user-repository').then((m) => m.UserRepository),
   otp: { channel: 'sms', lifetime: '10m' },
-})
+}) satisfies AuthConfig
 
 // modules/accounts/handlers/phone-login.ts
 export async function sendCode(ctx: HttpContext) {

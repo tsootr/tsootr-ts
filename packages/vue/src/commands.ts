@@ -1,8 +1,9 @@
 import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
-import { type Application, Command, flag } from '@tsootr/core'
+import { join, relative } from 'node:path'
+import { type Application, Command, flag, Logger, type LoggerOptions } from '@tsootr/core'
 import { buildAssets } from './build'
+import { exportStatic, type StaticConfig } from './static'
 
 /** The `vue` config section: `configs: { vue: { entries: { client: 'ui/client.ts' }, tailwind: true } }`. */
 export type VueConfig = {
@@ -12,6 +13,8 @@ export type VueConfig = {
   tailwind?: boolean
   /** Name prefixes of the routes islands may build URLs for (default: every named route). */
   routes?: string[]
+  /** `tsootr build --static`: pages no link reaches, and the output folder. */
+  static?: StaticConfig
 }
 
 /** The asset settings of an app (its `vue` config section). */
@@ -20,18 +23,46 @@ export const assetConfig = (app: Application): Pick<VueConfig, 'entries' | 'tail
   return { entries, tailwind }
 }
 
-/** `tsootr build`: minified, hashed assets in `public/build/` with `manifest.json` (RFC 0012 §6). */
+/**
+ * `tsootr build`: minified, hashed assets in `public/build/` with `manifest.json` (RFC 0012 §6). With `--static`, the
+ * app's pages rendered to files too, for a static host (RFC 0012 §7); a broken internal link fails the build.
+ */
 export class BuildCommand extends Command {
   static signature = 'build'
-  static description = 'Build the browser assets (islands, client entries, styles) into public/build'
+  static description = 'Build the browser assets into public/build; --static also renders the pages to files'
+  // the asset build needs no providers; --static boots the app itself
   static boot = false
-  static args = { dev: flag.boolean().describe('Unminified, with source maps') }
+  static args = {
+    dev: flag.boolean().describe('Unminified, with source maps'),
+    static: flag.boolean().describe('Also render the pages to static files (default folder: dist)'),
+    out: flag.string().optional().describe('The folder for --static (emptied first)'),
+    verbose: flag.boolean().describe('With --static, list every page'),
+  }
 
-  async handle({ dev }: Command.Args<typeof BuildCommand>) {
+  async handle({ dev, static: isStatic, out, verbose }: Command.Args<typeof BuildCommand>) {
     const { manifest, ms, files } = await buildAssets({ root: this.app.rootDir, dev, ...assetConfig(this.app) })
     this.success(`built ${files.length} files in ${ms} ms (${Object.keys(manifest.islands).length} islands)`)
     for (const [name, e] of Object.entries(manifest.entries))
       this.line(`  ${name}: ${[e.js, ...(e.css ?? [])].filter(Boolean).join(', ')}`)
+    if (!isStatic) return
+
+    // one line per page is noise here: --verbose lists them instead
+    if (!verbose)
+      this.app.swap(Logger, new Logger({ ...this.app.config<LoggerOptions | undefined>('log'), level: 'warn' }))
+    await this.app.start()
+    try {
+      const result = await exportStatic(this.app, { out, log: verbose ? (l) => this.line(l) : undefined })
+      for (const b of result.broken) this.line(`  ✗ ${b.to} (${b.status}), linked from ${b.from}`)
+      if (result.broken.length) {
+        this.error(`${result.broken.length} broken internal links`)
+        return 1
+      }
+      this.success(
+        `rendered ${result.pages.length} pages into ${relative(this.app.rootDir, result.out)}/ in ${result.ms} ms`,
+      )
+    } finally {
+      await this.app.shutdown()
+    }
   }
 }
 

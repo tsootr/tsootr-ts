@@ -1,6 +1,6 @@
 {
   "name": "@tsootr/notification",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Notifications over mail, SMS, WhatsApp and database channels.",
   "license": "MIT",
   "author": "Tsootr",

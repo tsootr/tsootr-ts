@@ -62,3 +62,4 @@ export {
 } from './shared/form'
 export { csrfHeaders, type HttpResult, http, type Progress, type RequestOptions } from './shared/http'
 export { defineStore } from './shared/store'
+export { exportStatic, type StaticConfig, type StaticOptions, type StaticResult } from './static'

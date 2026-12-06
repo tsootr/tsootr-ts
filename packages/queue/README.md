@@ -28,8 +28,9 @@ export default schedule((s) => {
   s.job(sendOverdueDigest).dailyAt('08:00').timezone('Africa/Nairobi')
 })
 
-// config/queue.ts: listed explicitly (RFC 0002)
-export default defineConfig({ jobs: [sendReminder, sendOverdueDigest], schedule: [invoicesSchedule] })
+// config/queue.ts, listed in config/index.ts
+export default (_env: Env) =>
+  ({ jobs: [sendReminder, sendOverdueDigest], schedule: [invoicesSchedule] }) satisfies QueueConfig
 ```
 
 | | |

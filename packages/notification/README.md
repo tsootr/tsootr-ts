@@ -28,12 +28,12 @@ export const invoiceOverdue = defineNotification({
 const to = { id: customer.id, email: customer.email, phone: customer.phone, locale: customer.locale }
 await ctx.get(Notifier).send(to, invoiceOverdue, { invoice })
 
-// config/notification.ts
-export default defineConfig({
+// config/notification.ts, listed in config/index.ts
+export default (env: Env) => ({
   sms: { driver: 'africastalking', username: env.AT_USERNAME, apiKey: env.AT_API_KEY, from: 'SHOP' },
   whatsapp: { driver: 'cloud', phoneNumberId: env.WA_PHONE_NUMBER_ID, accessToken: env.WA_ACCESS_TOKEN },
   queue: 'notifications',
-})
+}) satisfies NotificationConfig
 ```
 
 | | |
