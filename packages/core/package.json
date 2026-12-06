@@ -1,8 +1,13 @@
 {
   "name": "@tsootr/core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "App, registry and @inject, providers, config and env, Context, events, logger, errors, i18n, Money, Clock.",
   "license": "MIT",
+  "author": "Tsootr",
+  "homepage": "https://github.com/tsootr/tsootr-ts/tree/main/packages/core#readme",
+  "bugs": {
+    "url": "https://github.com/tsootr/tsootr-ts/issues"
+  },
   "type": "module",
   "repository": {
     "type": "git",
@@ -26,6 +31,9 @@
     "bun": ">=1.3.14"
   },
   "peerDependencies": {
-    "@tsootr/validation": "workspace:*"
+    "@tsootr/validation": "workspace:^"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

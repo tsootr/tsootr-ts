@@ -1,3 +1,4 @@
+import { currentClock } from './clock'
 import type { SqlFragment } from './sql'
 
 export type ColumnKind =
@@ -169,21 +170,23 @@ export const shortCode = (prefix: string, length = 6) =>
     },
   })
 
-/** `createdAt` and `updatedAt` (timestamptz), set by the app; `updatedAt` is refreshed on every update. */
+/**
+ * `createdAt` and `updatedAt` (timestamptz), set by the app from its `Clock`; `updatedAt` is refreshed on every update.
+ */
 export const timestamps = () => ({
   createdAt: new Column<Date, false, true>({
     kind: 'timestamp',
     sqlType: 'timestamptz',
     nullable: false,
     defaultSql: 'now()',
-    generate: () => new Date(),
+    generate: () => currentClock().now(),
   }),
   updatedAt: new Column<Date, false, true>({
     kind: 'timestamp',
     sqlType: 'timestamptz',
     nullable: false,
     defaultSql: 'now()',
-    generate: () => new Date(),
+    generate: () => currentClock().now(),
     touch: true,
   }),
 })

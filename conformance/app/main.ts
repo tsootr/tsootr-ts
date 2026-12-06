@@ -2,6 +2,7 @@ import { Application, defineEnv, v } from '@tsootr/core'
 import { DatabaseProvider } from '@tsootr/database'
 import { HttpProvider } from '@tsootr/http'
 import { QueueProvider } from '@tsootr/queue'
+import { VueProvider } from '@tsootr/vue'
 import { conformance } from './modules/conformance'
 
 /** The reference app (spec/conformance/README.md): what the conformance suite drives through the CLI and HTTP. */
@@ -20,5 +21,5 @@ export function createApp() {
       database: { url: env.DATABASE_URL },
       conformance: { value: env.CONFORMANCE_VALUE },
     },
-  }).useProviders([HttpProvider, DatabaseProvider, QueueProvider])
+  }).useProviders([HttpProvider, DatabaseProvider, QueueProvider, VueProvider])
 }

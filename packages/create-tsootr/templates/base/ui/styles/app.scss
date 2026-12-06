@@ -1,0 +1,84 @@
+$accent: #0f766e;
+
+body {
+  margin: 0;
+  font:
+    16px / 1.5 system-ui,
+    sans-serif;
+  color: #1f2937;
+}
+
+main {
+  max-width: 40rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.flash {
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid $accent;
+  background: #f0fdfa;
+}
+
+.todo-form {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-end;
+
+  label {
+    display: grid;
+  }
+
+  .error {
+    color: #b91c1c;
+  }
+}
+
+.todos .done span {
+  text-decoration: line-through;
+  color: #6b7280;
+}
+
+.nav {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #e5e7eb;
+
+  form {
+    margin-left: auto;
+  }
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.4rem 0.5rem;
+    border-bottom: 1px solid #e5e7eb;
+    text-align: left;
+  }
+}
+
+.stack,
+.login,
+.order-form,
+.booking-form form {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 28rem;
+}
+
+.status {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: #f3f4f6;
+  font-size: 0.875rem;
+}
+
+.price {
+  font-weight: 600;
+}

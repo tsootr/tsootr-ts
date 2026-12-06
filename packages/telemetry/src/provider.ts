@@ -10,6 +10,7 @@ import {
   ServiceProvider,
   Tracer,
 } from '@tsootr/core'
+// @ts-ignore: optional peer, `any` when not installed (scripts/check-graph.ts)
 import type { HttpContext } from '@tsootr/http'
 import { bearerMatches, ipAllowed, LOOPBACK } from './access'
 import { keyValues, OtlpExporter, type OtlpOptions } from './otlp'
@@ -145,6 +146,7 @@ export class TelemetryProvider extends ServiceProvider {
 
   private async metricsRoute(options: TelemetryConfig['metrics'], metrics: BasicMetrics) {
     if (options === false) return
+    // @ts-ignore: optional peer, `any` when not installed (scripts/check-graph.ts)
     const http = await import('@tsootr/http').catch(() => undefined)
     if (!http || !this.app.has(http.Router)) return
     const { path = '/metrics', token, allow } = options ?? {}

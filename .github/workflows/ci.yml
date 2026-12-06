@@ -38,14 +38,19 @@ jobs:
       - run: bun run typecheck
       - run: bun run check:graph
       - run: bun run test
-      # the conformance suite lives in the spec repo; TSOOTR_SPEC_TOKEN (read access) is needed while it is private
+      # the conformance suite lives in the (public) spec repo
       - name: Check out the spec
         uses: actions/checkout@v7
         with:
           repository: tsootr/tsootr-spec
           path: spec
-          token: ${{ secrets.TSOOTR_SPEC_TOKEN || github.token }}
       - name: Conformance suite
         run: bun run conformance
         env:
           TSOOTR_SPEC_DIR: spec
+      # what npm users get: the tarballs complete, and new apps type-check and pass their tests with only the packages
+      # they install (the workspace links every package, which hides a missing file or an optional peer's types)
+      - name: Pack
+        run: bun scripts/release.ts pack
+      - name: Smoke test the tarballs
+        run: bun scripts/release.ts smoke --starters default,invoicing

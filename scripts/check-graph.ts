@@ -1,8 +1,10 @@
 /**
  * Verifies that packages match the package graph in scripts/package-graph.ts (ported from cslug):
  * - every packages/* folder is in the graph, and vice versa
- * - package.json peers match the graph exactly; no runtime `dependencies`
+ * - package.json peers match the graph exactly (@tsootr peers as `workspace:^`); no runtime `dependencies`
  * - source files only import allowed @tsootr packages, no deep imports, no undeclared third-party packages
+ * - a line that names an optional peer follows a `// @ts-ignore` line: apps type-check the packages' source, and
+ *   need not install every optional peer (the type is `any` then)
  * - the graph has no cycles
  *
  * Usage: bun scripts/check-graph.ts   (exit code 1 on problems)
@@ -61,12 +63,23 @@ export function checkGraph(root: string): string[] {
       }
     }
     for (const peer of Object.keys(peers)) if (!expected.has(peer)) problems.push(`${where}: unexpected peer "${peer}"`)
+    // packed, `workspace:^` becomes `^<version>`: any 0.1.x works with any 0.1.x (exact pins would not)
+    for (const [peer, range] of Object.entries(peers))
+      if (peer.startsWith('@tsootr/') && range !== 'workspace:^')
+        problems.push(`${where}: peer "${peer}" must be "workspace:^", not "${range}"`)
 
     // imports in source files
     const allowedKit = new Set([...spec.requires, ...(spec.optional ?? [])].map((p) => `@tsootr/${p}`))
     const allowedExternal = new Set(Object.keys(spec.externalPeers ?? {}))
+    const optionalPeers = [
+      ...(spec.optional ?? []).map(npmName),
+      ...Object.entries(spec.externalPeers ?? {})
+        .filter(([, p]) => p.optional)
+        .map(([n]) => n),
+    ]
     for (const file of sourceFiles(join(packagesDir, name, 'src'))) {
       const rel = file.slice(root.length + 1)
+      problems.push(...unguardedOptionalPeers(rel, readFileSync(file, 'utf8'), optionalPeers))
       for (const spec of importSpecifiers(readFileSync(file, 'utf8'))) {
         if (spec.startsWith('.') || spec.startsWith('node:') || spec === 'bun' || spec.startsWith('bun:')) continue
         if (spec.startsWith('@tsootr/')) {
@@ -83,6 +96,25 @@ export function checkGraph(root: string): string[] {
       }
     }
   }
+  return problems
+}
+
+/**
+ * Lines where TypeScript resolves an optional peer (`from '@tsootr/queue'`, `import('@tsootr/queue')`) without a
+ * `@ts-ignore` line above. A name passed to a loader (`peer('@tsootr/queue')`) is not resolved, so it is fine.
+ */
+const resolves = (peer: string) =>
+  new RegExp(`(from\\s+|import\\s*\\(\\s*|import\\s+)['"]${peer.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}(/[^'"]*)?['"]`)
+
+export function unguardedOptionalPeers(rel: string, source: string, peers: readonly string[]): string[] {
+  const lines = source.split('\n')
+  const problems: string[] = []
+  lines.forEach((line, i) => {
+    if (/^\s*(\/\/|\*|\/\*)/.test(line)) return
+    for (const peer of peers)
+      if (resolves(peer).test(line) && !lines[i - 1]?.includes('@ts-ignore'))
+        problems.push(`${rel}:${i + 1}: names the optional peer "${peer}" without "// @ts-ignore: optional peer" above`)
+  })
   return problems
 }
 

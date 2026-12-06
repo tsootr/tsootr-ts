@@ -102,6 +102,7 @@ export async function doctor(app: Application): Promise<DoctorReport> {
 
 /** Connectivity and pending migrations, read-only (the migrations table is not created here). */
 async function checkDatabase(app: Application, check: (n: string, s: Check['status'], m: string) => void) {
+  // @ts-ignore: optional peer, `any` when not installed (scripts/check-graph.ts)
   const db = await import('@tsootr/database').catch(() => undefined)
   if (!db || !app.has(db.Database)) return
   const database = app.resolve(db.Database)

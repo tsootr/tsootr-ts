@@ -1,7 +1,10 @@
 import { Database } from '@tsootr/database'
-import { json, routes } from '@tsootr/http'
+import { json, redirect, routes } from '@tsootr/http'
 import { Queue } from '@tsootr/queue'
+import { view } from '@tsootr/vue'
 import { SERVICE } from './provider'
+import IslandPage from './views/island.vue'
+import StaticPage from './views/static.vue'
 
 class Rollback extends Error {}
 
@@ -19,6 +22,11 @@ export default routes(
     }))
 
     r.get('/missing-binding', ({ get }) => get(SERVICE))
+
+    // RFC 0012: a page with one island, the same component without hydrate, and a redirect an island follows
+    r.get('/island', () => view(IslandPage))
+    r.get('/static', () => view(StaticPage))
+    r.post('/redirect', () => redirect().to('/_conformance/static'))
 
     r.get('/slow', async ({ request }) => {
       await Bun.sleep(Number(request.query('ms') ?? 1000))

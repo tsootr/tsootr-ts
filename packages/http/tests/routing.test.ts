@@ -166,3 +166,46 @@ describe('routing (guide 05)', () => {
     expect((h as Error).message).toBe('Two routes are named "x"')
   })
 })
+
+test("r.pages() in a module's routes records the module, so the resolver reads its views/ folder", () => {
+  const router = new Router()
+  const seen: { dir: string; module?: string; prefix: string }[] = []
+  router.pageResolver = (set) => {
+    seen.push({ dir: set.dir, module: set.module, prefix: set.prefix })
+    return []
+  }
+  router.load(
+    moduleRoutes('/docs', (r) => r.pages('/guides/')),
+    { module: 'docs' },
+  )
+  router.load((r) => r.pages('site'))
+  router.expandPages()
+  expect(seen).toEqual([
+    { dir: 'guides', module: 'docs', prefix: '/docs' },
+    { dir: 'site', module: undefined, prefix: '/' },
+  ])
+})
+
+test('a module may declare several route tables, one per group: web pages and a JSON API', async () => {
+  const { Application, defineModule, Logger } = await import('@tsootr/core')
+  const { HttpKernel, HttpProvider } = await import('../src')
+  const todos = defineModule({
+    name: 'todos',
+    routes: [
+      moduleRoutes('/', (r) => r.post('/', () => 'page').name('todos.page')),
+      moduleRoutes('/todos', (r) => r.post('/', () => ({ api: true })).name('todos.create'), { group: 'api' }),
+    ],
+  })
+  const created = new Application({
+    root: '/nonexistent-tsootr-test-root',
+    modules: [todos],
+    configs: { app: { url: 'https://example.test', key: 'k'.repeat(32), env: 'test' } },
+  }).useProviders([HttpProvider])
+  created.singleton(Logger, () => Logger.null())
+  await created.start()
+  app = created
+  const kernel = created.resolve(HttpKernel).compile()
+  const post = (path: string) => kernel.handle(new Request(`https://example.test${path}`, { method: 'POST' }))
+  expect((await post('/')).status).toBe(419) // web group: CSRF
+  expect(await (await post('/todos')).json()).toEqual({ api: true }) // api group: none
+})

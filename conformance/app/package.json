@@ -9,6 +9,8 @@
     "@tsootr/http": "workspace:*",
     "@tsootr/database": "workspace:*",
     "@tsootr/queue": "workspace:*",
-    "@tsootr/cli": "workspace:*"
+    "@tsootr/cli": "workspace:*",
+    "@tsootr/vue": "workspace:*",
+    "vue": "3.5.47"
   }
 }

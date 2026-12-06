@@ -50,6 +50,7 @@ export class MailProvider extends ServiceProvider {
 
   async boot() {
     // an optional peer: present only when the app installed it
+    // @ts-ignore: optional peer, `any` when not installed (scripts/check-graph.ts)
     const q = await import('@tsootr/queue').catch(() => undefined)
     if (!q || !this.app.has(q.Queue)) return
     const queue = this.app.resolve(q.Queue)

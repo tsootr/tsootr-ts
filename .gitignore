@@ -1,4 +1,8 @@
 node_modules/
+# @tsootr/vue's fixture app imports packages like an installed app: committed links (bun test discovers files
+# before any setup code runs, so they cannot be made at test time)
+!packages/vue/tests/fixture/node_modules/
+!packages/vue/tests/fixture-packages/acme-ui/node_modules/
 .env
 .env.*
 !.env.example
@@ -10,3 +14,4 @@ storage/*
 *.tgz
 .DS_Store
 coverage/
+dist/

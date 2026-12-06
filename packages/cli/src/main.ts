@@ -36,6 +36,7 @@ export async function createCli(options: {
   try {
     const main = join(root, 'main.ts')
     if (options.root && existsSync(main)) {
+      await registerVue(root)
       const mod = (await import(main)) as MainModule
       const create = mod.createApp ?? mod.default
       if (typeof create !== 'function') {
@@ -51,4 +52,19 @@ export async function createCli(options: {
     return error instanceof EnvError ? EXIT.config : EXIT.failure
   }
   return { app, kernel: new CliKernel(app) }
+}
+
+/**
+ * An app with @tsootr/vue imports `.vue` files from its modules (routes → handlers → views) as soon as `main.ts`
+ * loads, before any provider runs: teach Bun to load them first. Detected at runtime (an optional integration).
+ */
+async function registerVue(root: string): Promise<void> {
+  let entry: string
+  try {
+    entry = Bun.resolveSync('@tsootr/vue', root)
+  } catch {
+    return
+  }
+  const vue = (await import(entry)) as { registerVueLoader?: (root: string) => void }
+  vue.registerVueLoader?.(root)
 }

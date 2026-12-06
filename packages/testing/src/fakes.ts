@@ -1,9 +1,16 @@
 import { expect } from 'bun:test'
 import { type AnyEventClass, type Application, Clock, EventBus, type EventClass, Logger } from '@tsootr/core'
-import type { MailFake } from '@tsootr/mail'
-import type { NotificationFake } from '@tsootr/notification'
-import type { QueueFake } from '@tsootr/queue'
-import type { StorageFake } from '@tsootr/storage'
+import {
+  type MailFake,
+  type MailModule,
+  type NotificationFake,
+  type NotificationModule,
+  peer,
+  type QueueFake,
+  type QueueModule,
+  type StorageFake,
+  type StorageModule,
+} from './peers'
 
 type Recorded = { event: AnyEventClass; payload: unknown }
 
@@ -61,25 +68,25 @@ const installers: { [K in keyof TestFakes]: (app: Application) => Promise<TestFa
     return fake
   },
   queue: async (app) => {
-    const { Queue, QueueFake } = await peer<typeof import('@tsootr/queue')>('@tsootr/queue')
+    const { Queue, QueueFake } = await peer<QueueModule>('@tsootr/queue')
     const fake = new QueueFake(app.resolve(Clock))
     fake.register(...app.resolve(Queue).registered())
     app.swap(Queue, fake)
     return fake
   },
   mail: async (app) => {
-    const { Mailer, MailFake } = await peer<typeof import('@tsootr/mail')>('@tsootr/mail')
+    const { Mailer, MailFake } = await peer<MailModule>('@tsootr/mail')
     const fake = new MailFake(app)
     app.swap(Mailer, fake)
     return fake
   },
   notify: async (app) => {
-    const { Notifier, NotificationFake } = await peer<typeof import('@tsootr/notification')>('@tsootr/notification')
+    const { Notifier, NotificationFake } = await peer<NotificationModule>('@tsootr/notification')
     const fake = new NotificationFake(app)
     app.swap(Notifier, fake)
     return fake
   },
-  storage: async (app) => (await peer<typeof import('@tsootr/storage')>('@tsootr/storage')).installStorageFake(app),
+  storage: async (app) => (await peer<StorageModule>('@tsootr/storage')).installStorageFake(app),
 }
 
 /** Install the fake `name` in `app`. */
@@ -88,13 +95,4 @@ export async function installFake<K extends keyof TestFakes>(app: Application, n
   if (!install)
     throw new Error(`testApp(): no fake named "${String(name)}" (fakes: ${Object.keys(installers).join(', ')})`)
   return install(app)
-}
-
-/** An optional peer, imported by name; a clear error when it is not installed. */
-export async function peer<M>(name: string): Promise<M> {
-  try {
-    return (await import(name)) as M
-  } catch (error) {
-    throw new Error(`testApp(): this needs ${name}, which is not installed`, { cause: error })
-  }
 }

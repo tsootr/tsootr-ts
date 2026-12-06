@@ -24,6 +24,7 @@ export class NotificationProvider extends ServiceProvider {
     const notifier = this.app.resolve(Notifier)
     // optional peers: each module below imports one, so it is loaded only when that peer is installed
     const store = await import('./store').catch(() => undefined)
+    // @ts-ignore: optional peer, `any` when not installed (scripts/check-graph.ts)
     const db = store && (await import('@tsootr/database'))
     if (store && db && this.app.has(db.Database)) {
       store.registerMigrations()
@@ -32,6 +33,7 @@ export class NotificationProvider extends ServiceProvider {
     const mail = await import('./mail-channel').catch(() => undefined)
     if (mail && this.app.has(mail.Mailer)) notifier.mail = mail.mailSender(this.app)
 
+    // @ts-ignore: optional peer, `any` when not installed (scripts/check-graph.ts)
     const q = await import('@tsootr/queue').catch(() => undefined)
     if (!q || !this.app.has(q.Queue)) return
     const queue = this.app.resolve(q.Queue)

@@ -163,12 +163,16 @@ export class PendingRequest implements PromiseLike<TestResponse> {
     this.body = JSON.stringify(data, (_k, v) => (typeof v === 'bigint' ? v.toString() : v))
     return this
   }
-  /** An HTML form post as a browser sends it: `a[b]` for objects, `a[]` for arrays, a Referer, `Accept: text/html`. */
+  /**
+   * An HTML form post as a browser sends it: `a[b]` for objects, `a[]` for arrays of values, `a[0][b]` for rows of
+   * inputs (arrays of objects), a Referer, `Accept: text/html`.
+   */
   form(data: Record<string, unknown>): this {
     const params = new URLSearchParams()
+    const isRow = (v: unknown) => typeof v === 'object' && v !== null && !(v instanceof Date)
     const add = (key: string, value: unknown) => {
       if (value === undefined || value === null) return
-      if (Array.isArray(value)) for (const v of value) add(`${key}[]`, v)
+      if (Array.isArray(value)) for (const [i, v] of value.entries()) add(isRow(v) ? `${key}[${i}]` : `${key}[]`, v)
       else if (typeof value === 'object' && !(value instanceof Date))
         for (const [k, v] of Object.entries(value)) add(`${key}[${k}]`, v)
       else params.append(key, value instanceof Date ? value.toISOString() : String(value))

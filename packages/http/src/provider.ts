@@ -8,8 +8,11 @@ import { type Middleware, type ModuleRoutes, type PageResolver, Router } from '.
 
 declare module '@tsootr/core' {
   interface ModuleRoles {
-    /** The module's route table: `routes('/invoices', (r) => …)`. */
-    routes?: ModuleRoutes
+    /**
+     * The module's route tables: `routes('/invoices', (r) => …)`, or several when they use different groups (web pages
+     * and a JSON API): `[pages, api]`.
+     */
+    routes?: ModuleRoutes | ModuleRoutes[]
     /** Error handler classes for the module's own errors. */
     errorHandlers?: ErrorHandlerClass[]
   }
@@ -109,7 +112,9 @@ export class HttpProvider extends ServiceProvider {
       ],
       group: 'api',
     }
-    for (const routes of [...fromModules(this.app.modules, 'routes'), ...(config.routes ?? [])]) router.load(routes)
+    for (const m of this.app.modules)
+      for (const routes of fromModules([m], 'routes').flat()) router.load(routes, { module: m.name })
+    for (const routes of config.routes ?? []) router.load(routes)
     if (this.app.has(PAGE_RESOLVER)) router.pageResolver ??= this.app.resolve(PAGE_RESOLVER)
     kernel.compile()
   }

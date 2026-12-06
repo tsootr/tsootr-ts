@@ -1,3 +1,4 @@
+// @ts-ignore: optional peer, `any` when not installed (scripts/check-graph.ts)
 import { Notifier } from '@tsootr/notification'
 import type { OtpSender } from './otp'
 

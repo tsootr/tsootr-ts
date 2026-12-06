@@ -75,12 +75,23 @@ export class RouteBuilder {
   }
 }
 
-type Scope = { prefix: string; domain?: string; middleware: Middleware[]; as: string; meta: Record<string, unknown> }
+type Scope = {
+  prefix: string
+  domain?: string
+  middleware: Middleware[]
+  as: string
+  meta: Record<string, unknown>
+  /** The module whose routes these are: `r.pages()` reads that module's `views/` (RFC 0012 §1). */
+  module?: string
+}
 
 /** Options of `r.pages()`: any group option, and `names: false` to leave the routes unnamed. */
 export type PagesOptions = GroupOptions & { names?: boolean }
 
-/** A folder of page files (`r.pages('docs')`), turned into routes when the kernel compiles. */
+/**
+ * A folder of page files (`r.pages('docs')`), turned into routes when the kernel compiles. `dir` is under the module's
+ * `views/` (`modules/<module>/views/docs`), or under the app root for routes loaded outside a module.
+ */
 export type PageSet = Scope & { dir: string; names: boolean }
 
 /** Builds the routes of a page set (set by @tsootr/vue): one GET route per page file, `meta.page` set. */
@@ -144,11 +155,12 @@ export class RouteRegistrar {
       middleware: [...this.scope.middleware, ...(middleware ?? [])],
       as: [this.scope.as, as].filter(Boolean).join('.'),
       meta: { ...this.scope.meta, ...meta },
+      module: this.scope.module,
     }
   }
 
   /**
-   * A route per page file under `resources/views/<dir>` (Next.js style, rendered by @tsootr/vue): `index.vue` → `/`,
+   * A route per page file under the module's `views/<dir>` (Next.js style, rendered by @tsootr/vue): `index.vue` → `/`,
    * `guides/[slug].vue` → `/guides/:slug`, `files/[...path].vue` → `/files/*path`, `(group)/` folders left out of
    * the URL, `_name` files and folders ignored. Domain, prefix, middleware and the name prefix (`as`) come from the
    * enclosing group or from `options`. An explicit route for the same method, domain and path wins: the page is not
@@ -212,8 +224,16 @@ export class Router {
    * Add routes: a module's `routes()` table (joining its middleware group), or a function, optionally in a group.
    * Routes can be added after boot (a module's provider does it); the kernel recompiles before the next request.
    */
-  load(routes: ModuleRoutes | ((r: RouteRegistrar) => void), group: GroupOptions = {}): this {
-    const registrar = new RouteRegistrar(this.routes, undefined, this.pageSets)
+  load(
+    routes: ModuleRoutes | ((r: RouteRegistrar) => void),
+    options: GroupOptions & { /** The module they belong to (for `r.pages()`). */ module?: string } = {},
+  ): this {
+    const { module, ...group } = options
+    const registrar = new RouteRegistrar(
+      this.routes,
+      { prefix: '', middleware: [], as: '', meta: {}, module },
+      this.pageSets,
+    )
     if (isModuleRoutes(routes)) {
       // the group's middleware first, then the module's own
       const base = routes.group ? this.groups[routes.group] : {}

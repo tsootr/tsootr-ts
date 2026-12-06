@@ -9,7 +9,8 @@ const BIN = join(import.meta.dir, 'bin.ts')
 
 /**
  * What to spawn for a `[processes.<name>]` entry: a `tsootr <verb>` command runs this kit's binary under Bun (with
- * `--watch` in development); anything else runs through the shell (RFC 0004 rule 2).
+ * `--watch` in development); anything else runs through the shell (RFC 0004 rule 2). With `watch`, a process that
+ * has a `port` (it serves HTTP) also gets `TSOOTR_DEV=1`: @tsootr/vue then builds the assets and serves live reload.
  */
 export function processSpec(
   name: string,
@@ -17,7 +18,11 @@ export function processSpec(
   options: { watch?: boolean; bin?: string } = {},
 ): ProcessSpec {
   const words = entry.command.trim().split(/\s+/)
-  const env: Record<string, string> = { TSOOTR_PROCESS: name, ...(entry.port ? { PORT: String(entry.port) } : {}) }
+  const env: Record<string, string> = {
+    TSOOTR_PROCESS: name,
+    ...(entry.port ? { PORT: String(entry.port) } : {}),
+    ...(entry.port && options.watch ? { TSOOTR_DEV: '1' } : {}),
+  }
   if (words[0] === 'tsootr')
     return {
       name,

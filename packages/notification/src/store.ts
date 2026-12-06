@@ -1,5 +1,6 @@
 // Loaded only when @tsootr/database is installed (an optional peer): see NotificationProvider.boot().
 import { join } from 'node:path'
+// @ts-ignore: optional peer, `any` when not installed (scripts/check-graph.ts)
 import { addMigrations, type Database, sql } from '@tsootr/database'
 import type { Delivery, DeliveryStatus, InboxItem, NotificationStore } from './notifier'
 

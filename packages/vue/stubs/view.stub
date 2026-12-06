@@ -1,0 +1,12 @@
+<script setup lang="ts">
+import Layout from '@/ui/layouts/default.vue'
+
+// typed props: view(Page, { title }) is checked against them by `tsootr typecheck`
+const props = defineProps<{ title: string }>()
+</script>
+
+<template>
+  <Layout :title="props.title">
+    <h1>{{ props.title }}</h1>
+  </Layout>
+</template>

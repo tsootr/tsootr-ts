@@ -108,6 +108,27 @@ describe('requests and validation (guides 06, 07)', () => {
     })
   })
 
+  test('HTML forms: rows of inputs (lines[0][qty]) post as a list, in index order', async () => {
+    const h = await httpApp((r) =>
+      r.post('/lines', async ({ request }: HttpContext) =>
+        request.validate(v.object({ lines: v.array(v.object({ item: v.string(), qty: v.int() })).min(1) })),
+      ),
+    )
+    app = h.app
+    const body = new URLSearchParams([
+      ['lines[1][item]', 'Rice'],
+      ['lines[1][qty]', '3'],
+      ['lines[0][item]', 'Beans'],
+      ['lines[0][qty]', '2'],
+    ])
+    expect(await (await h.call('/lines', { method: 'POST', body })).json()).toEqual({
+      lines: [
+        { item: 'Beans', qty: 2 },
+        { item: 'Rice', qty: 3 },
+      ],
+    })
+  })
+
   test('GET validates the query string, coerced', async () => {
     const h = await httpApp(routes)
     app = h.app

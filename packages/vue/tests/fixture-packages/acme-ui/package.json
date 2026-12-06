@@ -1,0 +1,17 @@
+{
+  "name": "@acme/ui",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./*": "./src/*"
+  },
+  "tsootr": {
+    "components": {
+      "Toggle": "./src/toggle.vue",
+      "Menu": "./src/menu.vue"
+    },
+    "runtime": "./src/runtime.ts",
+    "views": "./src/views"
+  }
+}

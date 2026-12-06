@@ -1,8 +1,14 @@
 import { routes } from '@tsootr/http'
-import { CreateTodo, deleteTodo, listTodos, showTodo, UpdateTodo } from './handlers'
+import { addTodo, CreateTodo, deleteTodo, listTodos, showTodo, todosPage, UpdateTodo } from './handlers'
+
+/** The web pages, in the `web` group: sessions, CSRF, flash messages. */
+const pages = routes('/', (r) => {
+  r.get('/', todosPage).name('todos.page')
+  r.post('/', addTodo).name('todos.add')
+})
 
 /** A JSON API, in the `api` group: no session or CSRF, so `curl` and other servers can call it. */
-export default routes(
+const api = routes(
   '/todos',
   (r) => {
     r.get('/', listTodos).name('todos.index')
@@ -13,3 +19,5 @@ export default routes(
   },
   { group: 'api' },
 )
+
+export default [pages, api]

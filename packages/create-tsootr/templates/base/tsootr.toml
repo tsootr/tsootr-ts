@@ -1,0 +1,27 @@
+# How Tsootr runs this app (RFC 0004): `tsootr dev` locally, Tsootr Cloud or any runner in production.
+[app]
+name = "{{name}}"
+kit = "ts"
+spec = "0"
+region = "local"
+
+[build]
+command = "tsootr build"
+
+[processes.web]
+command = "tsootr serve"
+port = 3000
+health = "/_health"
+
+[processes.worker]
+command = "tsootr queue:work"
+scale = { min = 0, max = 2 }
+
+[processes.scheduler]
+command = "tsootr schedule:run"
+
+[addons.postgres]
+plan = "starter"
+
+[deploy]
+release = "tsootr db:migrate --force"

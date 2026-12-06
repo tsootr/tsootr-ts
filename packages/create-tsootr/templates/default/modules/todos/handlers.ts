@@ -1,7 +1,25 @@
 import { inject } from '@tsootr/core'
-import { type HttpContext, json, noContent, RequestHandler } from '@tsootr/http'
+import { type HttpContext, json, noContent, RequestHandler, redirect } from '@tsootr/http'
+import { view } from '@tsootr/vue'
 import { TodoRepository } from './repositories'
 import { CreateTodoInput, UpdateTodoInput } from './schemas'
+import TodosPage from './views/index.vue'
+
+/** `GET /`: the todos page, rendered on the server. Its form is an island. */
+export async function todosPage({ get }: HttpContext) {
+  const { data } = await get(TodoRepository).paginate({ page: 1, orderBy: 'createdAt', dir: 'desc' })
+  return view(TodosPage, { todos: data })
+}
+
+/**
+ * `POST /`: add a todo from the page's form. Without JavaScript, invalid input goes back to the page with the errors
+ * and the input; from the island, it is a 422 the form shows (RFC 0012 §7). The same handler serves both.
+ */
+export async function addTodo({ get, request }: HttpContext) {
+  const input = await request.validate(CreateTodoInput)
+  await get(TodoRepository).create({ title: input.title, dueOn: input.dueOn ?? null })
+  return redirect().route('todos.page').with('success', `Added “${input.title}”`)
+}
 
 /** `GET /todos?page=2`: the todos, newest first, 20 per page. */
 export async function listTodos({ get, request }: HttpContext) {

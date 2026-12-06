@@ -38,7 +38,7 @@ Run the tests with `tsootr test`. It sets `TSOOTR_ENV=test`, so `.env.test` appl
 ## Requests
 
 `t.get|post|put|patch|delete(path)` builds a request. Awaiting it sends it to the `HttpKernel`, then runs the queued assertions.
-- `.form(data)` posts like a browser: `a[b]` for objects, `a[]` for arrays, the session's CSRF token, a Referer.
+- `.form(data)` posts like a browser: `a[b]` for objects, `a[]` for arrays, `a[0][b]` for rows (arrays of objects), the session's CSRF token, a Referer.
 - `.json(data)` sends JSON, with the CSRF token in `X-CSRF-Token`.
 - `.header()`, `.headers()`, `.withToken(token)`, `.actingAs(user)`, `.liveValidate(fields)`.
 - `.follow()` follows a redirect with the same cookies.

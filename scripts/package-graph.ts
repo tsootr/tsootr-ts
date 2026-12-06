@@ -79,6 +79,15 @@ export const graph: Record<string, PackageSpec> = {
     requires: ['core'],
     optional: ['validation', 'http', 'database', 'queue', 'cache', 'auth', 'mail', 'notification', 'storage', 'cli'],
   },
+  vue: {
+    description: 'Views and islands (RFC 0012): Vue pages rendered on the server, components hydrated as islands.',
+    requires: ['core', 'http', 'validation'],
+    externalPeers: {
+      vue: { range: '^3.5.0' },
+      sass: { range: '^1.80.0', optional: true },
+      'bun-plugin-tailwind': { range: '>=0.1.0', optional: true },
+    },
+  },
   // published last: it pins the version of everything above
   'create-tsootr': {
     description: 'Create a Tsootr Kit TS app: bun create tsootr <dir>.',

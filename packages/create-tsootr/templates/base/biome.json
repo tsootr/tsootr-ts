@@ -1,0 +1,17 @@
+{
+  "files": { "includes": ["**", "!**/node_modules", "!**/*.md", "!storage", "!public/build"] },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
+  "javascript": { "formatter": { "quoteStyle": "single", "semicolons": "asNeeded", "trailingCommas": "all" } },
+  "linter": { "rules": { "preset": "recommended" } },
+  "overrides": [
+    {
+      "includes": ["**/*.vue"],
+      "linter": {
+        "rules": {
+          "correctness": { "noUnusedVariables": "off", "noUnusedImports": "off" },
+          "style": { "useVueMultiWordComponentNames": "off" }
+        }
+      }
+    }
+  ]
+}

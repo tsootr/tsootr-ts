@@ -1,0 +1,71 @@
+name: Release
+
+# Push a tag `v0.1.0` (the version in every packages/*/package.json, set by `bun scripts/release.ts version`).
+# The kit's checks run again, the packages are packed, every starter is created from the tarballs and tested, and
+# then they are published to npm, in dependency order, with provenance. Re-running a failed release skips the
+# packages already published.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: npm # holds NPM_TOKEN; add required reviewers to it to approve each release
+    permissions:
+      contents: write # the GitHub release
+      id-token: write # npm provenance
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env: { POSTGRES_USER: tsootr, POSTGRES_PASSWORD: tsootr, POSTGRES_DB: tsootr }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tsootr" --health-interval 5s --health-timeout 5s --health-retries 10
+      mailpit:
+        image: axllent/mailpit
+        ports: ["1025:1025", "8025:8025"]
+    env:
+      DATABASE_URL: postgres://tsootr:tsootr@localhost:5432/tsootr
+      SMTP_HOST: localhost
+      SMTP_PORT: 1025
+      MAILPIT_URL: http://localhost:8025
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - name: Check out the spec
+        uses: actions/checkout@v7
+        with:
+          repository: tsootr/tsootr-spec
+          path: spec
+      - name: Conformance suite
+        run: bun run conformance
+        env:
+          TSOOTR_SPEC_DIR: spec
+      - name: Pack
+        run: bun scripts/release.ts pack --tag "$GITHUB_REF_NAME"
+      - name: Smoke test the tarballs
+        run: bun scripts/release.ts smoke
+      - name: Publish
+        run: bun scripts/release.ts publish --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: GitHub release
+        run: gh release create "$GITHUB_REF_NAME" dist/*.tgz --title "$GITHUB_REF_NAME" --notes-file CHANGELOG.md --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}

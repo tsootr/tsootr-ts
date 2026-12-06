@@ -1,8 +1,13 @@
 {
   "name": "@tsootr/cache",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Cache, locks and rate limits: Postgres driver by default, Redis driver optional.",
   "license": "MIT",
+  "author": "Tsootr",
+  "homepage": "https://github.com/tsootr/tsootr-ts/tree/main/packages/cache#readme",
+  "bugs": {
+    "url": "https://github.com/tsootr/tsootr-ts/issues"
+  },
   "type": "module",
   "repository": {
     "type": "git",
@@ -26,7 +31,10 @@
     "bun": ">=1.3.14"
   },
   "peerDependencies": {
-    "@tsootr/core": "workspace:*",
-    "@tsootr/database": "workspace:*"
+    "@tsootr/core": "workspace:^",
+    "@tsootr/database": "workspace:^"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

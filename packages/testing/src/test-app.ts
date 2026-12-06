@@ -19,12 +19,20 @@ import {
   type Token,
 } from '@tsootr/core'
 import { runInContext, setTestContext } from '@tsootr/core/internal'
-import type { Database } from '@tsootr/database'
-import type { JobContext, JobDefinition, ScheduleRun } from '@tsootr/queue'
-import { installFake, peer, type TestFakes } from './fakes'
+import { installFake, type TestFakes } from './fakes'
+import {
+  type AuthModule,
+  type Database,
+  type DatabaseModule,
+  type HttpModule,
+  type JobContext,
+  type JobDefinition,
+  maybePeer,
+  peer,
+  type QueueModule,
+  type ScheduleRun,
+} from './peers'
 import { CookieJar, type Handler, PendingRequest, readSession, SESSION_KEY, testSession } from './request'
-
-type DatabaseModule = typeof import('@tsootr/database')
 
 export type TestAppOptions = {
   /** Build the app. Default: `createApp()` from the nearest `main.ts` above the current folder (RFC 0002). */
@@ -127,7 +135,7 @@ export function testApp<const F extends readonly (keyof TestFakes)[] = []>(
         signedIn = null
         return
       }
-      const { userSource } = await peer<typeof import('@tsootr/auth')>('@tsootr/auth')
+      const { userSource } = await peer<AuthModule>('@tsootr/auth')
       signedIn = ((await (await userSource(a)).find(id)) as AuthUser | null) ?? null
     },
   ]
@@ -136,11 +144,11 @@ export function testApp<const F extends readonly (keyof TestFakes)[] = []>(
     app = options.create ? await options.create() : await defaultApp()
     for (const [path, value] of Object.entries(options.config ?? {})) app.setConfig(path, value)
     await app.start()
-    dbModule = await import('@tsootr/database').catch(() => undefined)
+    dbModule = await maybePeer<DatabaseModule>('@tsootr/database')
     if (dbModule && app.has(dbModule.Database) && app.config('database.url')) db = app.resolve(dbModule.Database)
     if (db && dbModule && options.migrate !== false)
       await new dbModule.Migrator(db, { sources: dbModule.moduleMigrations(app.rootDir), env: 'test' }).migrate()
-    const http = await import('@tsootr/http').catch(() => undefined)
+    const http = await maybePeer<HttpModule>('@tsootr/http')
     if (http && app.has(http.HttpKernel)) {
       const kernel = app.resolve(http.HttpKernel)
       handle = (req) => kernel.handle(req, { ip: '127.0.0.1' })
@@ -227,18 +235,19 @@ export function testApp<const F extends readonly (keyof TestFakes)[] = []>(
       user: () => signedIn,
     },
     async createToken(user, { name = 'test', abilities, expiresIn } = {}) {
-      const { Tokens } = await peer<typeof import('@tsootr/auth')>('@tsootr/auth')
-      const { plainText } = await need().resolve(Tokens).create(user, { name, abilities, expiresIn })
+      const { Tokens } = await peer<AuthModule>('@tsootr/auth')
+      const tokens: InstanceType<AuthModule['Tokens']> = need().resolve(Tokens)
+      const { plainText } = await tokens.create(user, { name, abilities, expiresIn })
       return { plainText }
     },
     async runSchedule() {
       const a = need()
-      const { Scheduler } = await peer<typeof import('@tsootr/queue')>('@tsootr/queue')
+      const { Scheduler } = await peer<QueueModule>('@tsootr/queue')
       return a.resolve(Scheduler).runDue(clock.now())
     },
     async runJob<P>(job: JobDefinition<P>, ...[payload]: P extends undefined ? [] : [P]) {
       const a = need()
-      const { Queue } = await peer<typeof import('@tsootr/queue')>('@tsootr/queue')
+      const { Queue } = await peer<QueueModule>('@tsootr/queue')
       const envelope = a.resolve(Queue).envelope(job, payload as P)
       const ctx = Object.assign(createContext(a, { kind: 'job' }), { job: envelope }) as JobContext
       return runInContext({ app: a, scope: ctx.scope }, () => job.handle(ctx, envelope.payload as P))

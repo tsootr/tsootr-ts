@@ -14,8 +14,16 @@ const LONG = `trap 'echo bye; exit 0' TERM INT; echo "up as $TSOOTR_PROCESS on \
 test('processSpec: tsootr verbs run this kit under Bun (watched in dev); other commands through the shell', () => {
   expect(processSpec('web', { command: 'tsootr serve', port: 3000 }, { watch: true, bin: '/kit/bin.ts' })).toEqual({
     name: 'web',
-    env: { TSOOTR_PROCESS: 'web', PORT: '3000' },
+    env: { TSOOTR_PROCESS: 'web', PORT: '3000', TSOOTR_DEV: '1' },
     argv: [process.execPath, '--no-env-file', '--watch', '--no-clear-screen', '/kit/bin.ts', 'serve'],
+  })
+  // TSOOTR_DEV (@tsootr/vue's asset build and live reload) only under dev, and only for the processes serving HTTP
+  expect(processSpec('web', { command: 'tsootr serve', port: 3000 }, { bin: '/kit/bin.ts' }).env).toEqual({
+    TSOOTR_PROCESS: 'web',
+    PORT: '3000',
+  })
+  expect(processSpec('worker', { command: 'tsootr queue:work' }, { watch: true }).env).toEqual({
+    TSOOTR_PROCESS: 'worker',
   })
   expect(
     processSpec('worker', { command: 'tsootr queue:work --queue=a,b' }, { bin: '/kit/bin.ts' }).argv.slice(-2),

@@ -1,5 +1,6 @@
-import { Clock } from '@tsootr/core'
+import type { Clock } from '@tsootr/core'
 import { currentContext } from '@tsootr/core/internal'
+import { currentClock } from './clock'
 import { Database } from './database'
 import { Fake } from './fake'
 import { Repository } from './repository'
@@ -73,7 +74,7 @@ export class Factory<T extends Table> {
   async make(overrides: FactoryValues<T> = {}): Promise<NewRow<T>> {
     const seq = (sequences.get(this.table.name) ?? 0) + 1
     sequences.set(this.table.name, seq)
-    const ctx: FactoryContext = { seq, fake, clock: clockOrDefault() }
+    const ctx: FactoryContext = { seq, fake, clock: currentClock() }
     const layers = [this.base, ...this.applied, overrides].map((d) => (typeof d === 'function' ? d(ctx) : d))
     const merged: Record<string, unknown> = Object.assign({}, ...layers)
     for (const [k, v] of Object.entries(merged)) if (typeof v === 'function') merged[k] = await (v as () => unknown)()
@@ -98,8 +99,6 @@ export class Factory<T extends Table> {
     return repo
   }
 }
-
-const clockOrDefault = (): Clock => currentContext()?.app.resolve(Clock) ?? new Clock()
 
 /**
  * Factories are test and seed tooling: nested definitions (`userId: () => UserFactory.create()`) would be clumsy

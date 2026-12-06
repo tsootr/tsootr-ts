@@ -19,6 +19,7 @@ bun test packages/<name>  # one package
 1. **Follow the spec.** Behaviour defined in an RFC is binding. If the code needs to differ, change the RFC in the same change and explain why.
 2. **Explicit, not magic.** No globals, facades or static shortcuts. Dependencies come from `ctx.get(X)` or `@inject`.
 3. **Package graph.** Import only the `@tsootr/*` packages allowed in `scripts/package-graph.ts`. No deep imports, no runtime dependencies.
+   - An optional peer may be missing from an app, and apps type-check the packages' source. Load it with a dynamic import, and put `// @ts-ignore: optional peer` on the line above each import of it, which makes its types `any` when it is not installed. `check:graph` enforces this, and `bun scripts/release.ts smoke` proves it.
 4. **Document well, but not too much.** Generated code included:
    - Every export gets a doc comment: one sentence on what it does (and why, if useful).
    - Document parameters, returns and errors only when the types don't already say it. Add a short example on a package's main entry points.

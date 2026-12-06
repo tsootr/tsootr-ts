@@ -1,5 +1,6 @@
 // Loaded only when @tsootr/mail is installed (an optional peer): see NotificationProvider.boot().
 import type { Application } from '@tsootr/core'
+// @ts-ignore: optional peer, `any` when not installed (scripts/check-graph.ts)
 import { type MailDefinition, Mailer } from '@tsootr/mail'
 import type { MailMessage, Recipient } from './notification'
 

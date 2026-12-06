@@ -1,8 +1,13 @@
 {
   "name": "create-tsootr",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Create a Tsootr Kit TS app: bun create tsootr <dir>.",
   "license": "MIT",
+  "author": "Tsootr",
+  "homepage": "https://github.com/tsootr/tsootr-ts/tree/main/packages/create-tsootr#readme",
+  "bugs": {
+    "url": "https://github.com/tsootr/tsootr-ts/issues"
+  },
   "type": "module",
   "repository": {
     "type": "git",
@@ -28,5 +33,8 @@
   ],
   "engines": {
     "bun": ">=1.3.14"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

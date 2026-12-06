@@ -1,9 +1,11 @@
 import { AppError, Encrypter, ForbiddenError, ServiceProvider, TsootrError } from '@tsootr/core'
+// @ts-ignore: optional peer, `any` when not installed (scripts/check-graph.ts)
 import type { HttpContext } from '@tsootr/http'
 import { FileNotFoundError } from './disk'
 import { LocalDisk, type LocalSigner } from './drivers'
 import { createDisk, DEFAULT_DISKS, Storage, type StorageConfig } from './storage'
 
+// @ts-ignore: optional peer, `any` when not installed (scripts/check-graph.ts)
 type HttpModule = typeof import('@tsootr/http')
 
 /**
@@ -25,6 +27,7 @@ export class StorageProvider extends ServiceProvider {
   }
 
   async boot() {
+    // @ts-ignore: optional peer, `any` when not installed (scripts/check-graph.ts)
     const http = await import('@tsootr/http').catch(() => undefined)
     if (!http || !this.app.has(http.Router)) return
     const router = this.app.resolve(http.Router)

@@ -1,4 +1,5 @@
 import { TsootrError } from '@tsootr/core'
+import { currentClock } from './clock'
 import type { Database, Queryable } from './database'
 import { Op } from './operators'
 import { type SqlFragment, sql } from './sql'
@@ -247,7 +248,7 @@ export class Query<T extends Table, R = Row<T>> {
 export function setClause(table: Table, values: Record<string, unknown>): SqlFragment<unknown> {
   const pairs = table.toDb(values)
   const touched = Object.entries(table.columns).find(([k, c]) => c.def.touch && !(k in values))
-  if (touched) pairs.push([table.sqlNames.get(touched[0]) as string, new Date(), touched[1]])
+  if (touched) pairs.push([table.sqlNames.get(touched[0]) as string, currentClock().now(), touched[1]])
   if (!pairs.length) throw new TsootrError('db.empty_update', `Nothing to update on ${table.name}`)
   return sql.join(pairs.map(([name, value, column]) => sql`${sql.ident(name)} = ${writeValue(value, column)}`))
 }

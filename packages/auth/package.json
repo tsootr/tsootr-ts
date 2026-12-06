@@ -1,8 +1,13 @@
 {
   "name": "@tsootr/auth",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Sessions, API tokens, passwords, phone + OTP, policies.",
   "license": "MIT",
+  "author": "Tsootr",
+  "homepage": "https://github.com/tsootr/tsootr-ts/tree/main/packages/auth#readme",
+  "bugs": {
+    "url": "https://github.com/tsootr/tsootr-ts/issues"
+  },
   "type": "module",
   "repository": {
     "type": "git",
@@ -27,11 +32,11 @@
     "bun": ">=1.3.14"
   },
   "peerDependencies": {
-    "@tsootr/core": "workspace:*",
-    "@tsootr/http": "workspace:*",
-    "@tsootr/database": "workspace:*",
-    "@tsootr/notification": "workspace:*",
-    "@tsootr/cache": "workspace:*"
+    "@tsootr/core": "workspace:^",
+    "@tsootr/http": "workspace:^",
+    "@tsootr/database": "workspace:^",
+    "@tsootr/notification": "workspace:^",
+    "@tsootr/cache": "workspace:^"
   },
   "peerDependenciesMeta": {
     "@tsootr/notification": {
@@ -42,8 +47,11 @@
     }
   },
   "devDependencies": {
-    "@tsootr/notification": "workspace:*",
-    "@tsootr/cache": "workspace:*",
-    "@tsootr/testing": "workspace:*"
+    "@tsootr/notification": "workspace:^",
+    "@tsootr/cache": "workspace:^",
+    "@tsootr/testing": "workspace:^"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

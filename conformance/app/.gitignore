@@ -1,2 +1,5 @@
 # installed by the conformance suite on each run (spec/conformance/migrations)
 modules/conformance/migrations/
+
+# tsootr build output
+public/build/
