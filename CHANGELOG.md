@@ -2,6 +2,15 @@
 
 Every `@tsootr/*` package and `create-tsootr` share one version.
 
+## 0.2.0
+
+- Log alerts (RFC 0003 §5): `log.targets` sends entries to `discord` and `slack` (an incoming-webhook URL), to SMS
+  (`smsAlerts()` from @tsootr/notification), or to any `LogSink` you write. They are batched and rate-limited, sent in
+  the background, never thrown into the app, `error` by default, and flushed when the app shuts down. What a
+  destination logs while sending never goes back to it. `formatAlert()` formats a batch as a chat message or a line.
+- A fifth log level, `emergency` (`log.emergency()`, `LOG_LEVEL=emergency`): the app cannot work. OTLP exports it as
+  FATAL. Route it to the alerts that wake someone up: `smsAlerts({ level: 'emergency' })`.
+
 ## 0.1.2
 
 - `make:validator` creates a `Validator` class (a schema, an `after()` hook, `@inject`), as its description always

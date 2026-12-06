@@ -41,7 +41,7 @@ export const OrderStatus = states({ pending: ['paid', 'cancelled'], paid: ['ship
 | `Money`, `minorDigits` | Exact amounts in minor units (`bigint`) with ISO 4217 currencies: `of`, `add`, `subtract`, `multiply`, `percent`, `allocate`, `sum`, `format(locale)` |
 | `states()` | State machines: `can(from, to)`, `next(from)`, `assert`, `values`; repositories apply them with `transition()` |
 | `EventBus`, `Event` | Typed events; listeners run in process or, with @tsootr/queue, as jobs |
-| `Logger` | JSON or pretty, with secrets redacted and the trace id attached |
+| `Logger` | JSON or pretty, with secrets redacted and the trace id attached. `log.targets`: stdout, stderr, files, and alerts to `discord`, `slack` or any `LogSink` (batched, rate-limited, `error` by default, flushed on shutdown; RFC 0003 §5) |
 | `Translator`, `formatDate`, `formatMoney` | ICU messages per locale |
 | Errors | `AppError`, and `NotFoundError`, `ForbiddenError`, `ConflictError`… which map to HTTP statuses |
 | `Command`, `arg`, `flag` | Console commands (RFC 0009), run by `@tsootr/cli` |

@@ -100,6 +100,15 @@ export {
   type ObservationKind,
 } from './instrumentation'
 export {
+  type DeliveryOptions,
+  DiscordSink,
+  formatAlert,
+  type LogBatch,
+  type LogEntry,
+  type LogSink,
+  SlackSink,
+} from './log-sinks'
+export {
   DEFAULT_REDACT,
   type LogFields,
   type LogFormat,
@@ -107,6 +116,7 @@ export {
   type LoggerOptions,
   type LogLevel,
   type LogTarget,
+  type RemoteTarget,
 } from './logger'
 export {
   defineModule,

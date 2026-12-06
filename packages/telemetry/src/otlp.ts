@@ -25,7 +25,8 @@ export function keyValues(attributes: Attributes = {}): KeyValue[] {
 const nanos = (ms: number) => (BigInt(Math.round(ms * 1000)) * 1000n).toString()
 const KIND = { internal: 1, server: 2, client: 3, producer: 4, consumer: 5 } as const
 const STATUS = { unset: 0, ok: 1, error: 2 } as const
-const SEVERITY: Record<LogLevel, number> = { debug: 5, info: 9, warn: 13, error: 17 }
+/** OpenTelemetry severity numbers: `emergency` is FATAL. */
+const SEVERITY: Record<LogLevel, number> = { debug: 5, info: 9, warn: 13, error: 17, emergency: 21 }
 const SCOPE = { name: 'tsootr' }
 
 export function encodeSpans(resource: KeyValue[], spans: RecordedSpan[]) {

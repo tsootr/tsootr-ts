@@ -65,7 +65,14 @@ export class Application extends Container {
       const options = (this.config('log') as LoggerOptions | undefined) ?? {}
       // the process name (`[processes.<name>]` of tsootr.toml, set by `tsootr dev` and the platform) on every line
       const name = process.env.TSOOTR_PROCESS
-      return new Logger(name ? { ...options, bindings: { process: name, ...options.bindings } } : options)
+      // alerts say which app, environment and process they come from
+      const title = [this.config('app.name') ?? 'app', this.config('app.env'), name].filter(Boolean).join(' · ')
+      return new Logger({
+        title,
+        ...options,
+        app: this,
+        ...(name ? { bindings: { process: name, ...options.bindings } } : {}),
+      })
     })
     this.singleton(EventBus, (c) => new EventBus(this, c.resolve(Logger)))
     this.singleton(Translator, () =>

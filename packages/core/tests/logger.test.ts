@@ -26,8 +26,13 @@ describe('Logger', () => {
     log.info('i')
     log.warn('w')
     log.error('e')
-    expect(entries().map((e) => e.level)).toEqual(['warn', 'error'])
+    log.emergency('x')
+    expect(entries().map((e) => e.level)).toEqual(['warn', 'error', 'emergency'])
     expect(log.isEnabled('info')).toBe(false)
+    const strict = capture({ level: 'emergency' })
+    strict.log.error('e')
+    strict.log.emergency('database unreachable')
+    expect(strict.entries().map((e) => [e.level, e.msg])).toEqual([['emergency', 'database unreachable']])
   })
 
   test('sensitive keys are redacted, at any depth, case-insensitively', () => {
@@ -191,6 +196,12 @@ describe('Logger targets (M11)', () => {
     plain.warn('no date')
     expect(existsSync(join(dir, 'nested/app.log'))).toBe(true)
     rmSync(dir, { recursive: true, force: true })
+  })
+
+  test('LOG_LEVEL=emergency writes emergencies only', () => {
+    process.env.LOG_LEVEL = 'emergency'
+    const log = new Logger({ write: () => {} })
+    expect([log.isEnabled('error'), log.isEnabled('emergency')]).toEqual([false, true])
   })
 
   test('LOG_LEVEL and LOG_FORMAT when the config does not say; the config wins', () => {

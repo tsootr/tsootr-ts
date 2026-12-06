@@ -43,6 +43,7 @@ export default (env: Env) => ({
 | `notifier.inbox(recipientId, { unread?, limit? })`, `markRead(recipientId, ids \| 'all')` | The in-app inbox. A recipient can only mark their own notifications read |
 | `notifier.extend(name, channel)` | Add or replace a channel: `{ send({ route, message, type, deliveryId }) → { id? } }`. `manual: true` channels leave the message for staff, with status `manual` |
 | Drivers for `sms` / `whatsapp` | `log` (the default), `manual`, `africastalking` (`username: 'sandbox'` uses the sandbox), `twilio` (`from` or `messagingServiceSid`), `cloud` (WhatsApp, `apiVersion` defaults to `v21.0`) |
+| `smsAlerts({ to, level?, waitMs?, limit? })` | A `log.targets` entry: errors by SMS through the `sms` channel, straight to the provider (no record, no job). One text of 160 characters per batch; by default a minute's wait and at most 4 texts an hour |
 | `NotificationFake` | `app.swap(Notifier, new NotificationFake(app))`; `assertSent(n, (delivery) => …)`, `assertNothingSent()`, `of(n)` |
 
 **Rules:**

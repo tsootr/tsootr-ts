@@ -1,7 +1,7 @@
 /**
  * @tsootr/notification: one notification over several channels (SMS through Africa's Talking or Twilio, WhatsApp
  * Cloud API, mail, an in-app inbox, custom channels), built in the recipient's locale, one job per delivery, a
- * record per delivery, and a fake for tests.
+ * record per delivery, a fake for tests, and error alerts by SMS (`smsAlerts()` in `config/log.ts`).
  */
 export {
   AfricasTalkingSms,
@@ -16,6 +16,7 @@ export {
   WhatsAppCloud,
 } from './channels'
 export { NotificationFake } from './fake'
+export { NotificationLogSink, type SmsAlertOptions, smsAlerts } from './log-sink'
 export {
   defineNotification,
   E164,
