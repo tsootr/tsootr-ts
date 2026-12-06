@@ -1,0 +1,13 @@
+import { v } from '@tsootr/core'
+import { defineJob } from '@tsootr/queue'
+
+/** {{ base }}: runs on a worker; at least once, so keep it idempotent (RFC 0006 §1). */
+export const {{ camel }} = defineJob({
+  name: '{{ jobName }}',
+  payload: v.object({
+    // id: v.string(),
+  }),
+  async handle(ctx, payload) {
+    ctx.log.info('{{ jobName }}', { payload })
+  },
+})

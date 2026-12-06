@@ -1,0 +1,30 @@
+{
+  "name": "@tsootr/database",
+  "version": "0.0.0",
+  "description": "PostgreSQL on Bun.sql: tables, query builder, sql tag, transactions, SQL-file migrations (RFC 0005).",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tsootr/kit-ts.git",
+    "directory": "packages/database"
+  },
+  "keywords": [
+    "tsootr",
+    "bun",
+    "framework"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "engines": {
+    "bun": ">=1.3.14"
+  },
+  "peerDependencies": {
+    "@tsootr/core": "workspace:*"
+  }
+}

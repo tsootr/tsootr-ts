@@ -1,0 +1,8 @@
+import { ServiceProvider } from '@tsootr/core'
+
+/** Bindings of the {{ module }} module. Add it to `providers` in modules/{{ module }}/index.ts. */
+export class {{ class }} extends ServiceProvider {
+  register() {}
+
+  async boot() {}
+}

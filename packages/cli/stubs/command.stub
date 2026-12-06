@@ -1,0 +1,16 @@
+import { arg, Command, flag } from '@tsootr/core'
+
+/** `tsootr {{ signature }}`. Add it to `commands` in modules/{{ module }}/index.ts. */
+export class {{ class }} extends Command {
+  static signature = '{{ signature }}'
+  static description = ''
+  static args = {
+    id: arg.string().optional().describe(''),
+    dryRun: flag.boolean().describe('Show what would change'),
+  }
+
+  async handle({ id, dryRun }: Command.Args<typeof {{ class }}>) {
+    this.info(`{{ signature }} ${id ?? ''}${dryRun ? ' (dry run)' : ''}`)
+    return 0
+  }
+}

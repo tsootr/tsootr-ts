@@ -1,0 +1,44 @@
+{
+  "name": "@tsootr/telemetry",
+  "version": "0.0.0",
+  "description": "OpenTelemetry traces, metrics and logs (OTLP/HTTP) for every kernel.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tsootr/kit-ts.git",
+    "directory": "packages/telemetry"
+  },
+  "keywords": [
+    "tsootr",
+    "bun",
+    "framework"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "engines": {
+    "bun": ">=1.3.14"
+  },
+  "peerDependencies": {
+    "@tsootr/core": "workspace:*",
+    "@tsootr/http": "workspace:*",
+    "@tsootr/database": "workspace:*",
+    "@tsootr/queue": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@tsootr/http": {
+      "optional": true
+    },
+    "@tsootr/database": {
+      "optional": true
+    },
+    "@tsootr/queue": {
+      "optional": true
+    }
+  }
+}

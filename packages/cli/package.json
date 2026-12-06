@@ -1,0 +1,53 @@
+{
+  "name": "@tsootr/cli",
+  "version": "0.0.0",
+  "description": "The kit CLI: RFC 0009 verbs, generators, dev supervisor.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tsootr/kit-ts.git",
+    "directory": "packages/cli"
+  },
+  "keywords": [
+    "tsootr",
+    "bun",
+    "framework"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "stubs",
+    "README.md"
+  ],
+  "engines": {
+    "bun": ">=1.3.14"
+  },
+  "peerDependencies": {
+    "@tsootr/core": "workspace:*",
+    "@tsootr/database": "workspace:*",
+    "@tsootr/queue": "workspace:*",
+    "@tsootr/http": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@tsootr/database": {
+      "optional": true
+    },
+    "@tsootr/queue": {
+      "optional": true
+    },
+    "@tsootr/http": {
+      "optional": true
+    }
+  },
+  "bin": {
+    "tsootr": "./src/bin.ts"
+  },
+  "devDependencies": {
+    "@tsootr/database": "workspace:*",
+    "@tsootr/queue": "workspace:*",
+    "@tsootr/http": "workspace:*"
+  }
+}

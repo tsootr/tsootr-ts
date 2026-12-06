@@ -1,0 +1,25 @@
+{
+  "name": "tsootr-kit-ts",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "bun test packages scripts",
+    "check:graph": "bun scripts/check-graph.ts",
+    "check": "bun run lint && bun run typecheck && bun run check:graph && bun run test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "bun": ">=1.3.14"
+  },
+  "packageManager": "bun@1.3.14"
+}

@@ -1,0 +1,6 @@
+import { defineModule } from '@tsootr/core'
+
+/** The {{ name }} module: list here what it contributes (routes, jobs, schedule, commands, …). */
+export const {{ camel }} = defineModule({
+  name: '{{ name }}',
+})

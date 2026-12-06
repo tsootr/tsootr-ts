@@ -1,0 +1,8 @@
+import { v } from '@tsootr/validation'
+
+/** {{ base }}: validated input or contract; `{{ camel }}Schema.toJSONSchema()` shares it with other languages. */
+export const {{ camel }}Schema = v.object({
+  id: v.string(),
+})
+
+export type {{ base }} = v.infer<typeof {{ camel }}Schema>

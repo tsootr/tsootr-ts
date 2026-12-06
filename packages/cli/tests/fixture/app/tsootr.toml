@@ -1,0 +1,16 @@
+[app]
+name = "fixture-shop"
+kit = "ts"
+spec = "0"
+region = "af-east"
+
+[processes.web]
+command = "tsootr serve"
+port = 3999
+health = "/_health"
+
+[processes.worker]
+command = "tsootr queue:work --queue=default"
+
+[env]
+INVOICES_DUE_DAYS = "30"

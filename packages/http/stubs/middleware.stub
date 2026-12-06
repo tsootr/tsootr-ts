@@ -1,0 +1,9 @@
+import { inject } from '@tsootr/core'
+import type { HttpContext } from '@tsootr/http'
+
+@inject()
+export class {{ class }} {
+  async handle(ctx: HttpContext, next: () => Promise<Response>) {
+    return next()
+  }
+}

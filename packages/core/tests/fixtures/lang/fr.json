@@ -1,0 +1,53 @@
+{
+  "app": { "name": "Starter Kit" },
+  "auth": {
+    "login": "Se connecter",
+    "logout": "Se déconnecter",
+    "register": "Créer un compte",
+    "name": "Nom",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "password_confirmation": "Confirmer le mot de passe",
+    "no_account": "Pas encore de compte ?",
+    "failed": "Ces identifiants ne correspondent à aucun compte.",
+    "two_factor": "Authentification à deux facteurs",
+    "two_factor_intro": "Saisissez le code à 6 chiffres de votre application d'authentification.",
+    "code": "Code",
+    "verify": "Vérifier",
+    "recovery_hint": "Téléphone perdu ? Saisissez plutôt l'un de vos codes de secours.",
+    "two_factor_failed": "Ce code n'est pas valide.",
+    "password_mismatch": "Les mots de passe ne correspondent pas.",
+    "welcome": "Bienvenue, {name} !"
+  },
+  "todos": {
+    "title": "Mes tâches",
+    "stats": "{open} à faire · {done} terminées",
+    "overdue": "{count, plural, one {# en retard} other {# en retard}}",
+    "new_placeholder": "Que faut-il faire ?",
+    "add": "Ajouter",
+    "delete": "Supprimer",
+    "confirm_delete": "Supprimer cette tâche ?",
+    "empty": "Rien à faire. Profitez de la journée.",
+    "created": "Tâche ajoutée.",
+    "updated": "Tâche modifiée.",
+    "deleted": "Tâche supprimée.",
+    "filter": { "all": "Toutes", "open": "À faire", "done": "Terminées" },
+    "priority": { "low": "Basse", "normal": "Normale", "high": "Haute" }
+  },
+  "mail": {
+    "todo_due": {
+      "subject": "{count, plural, one {Une tâche arrive à échéance} other {# tâches arrivent à échéance}}",
+      "preview": "{count, plural, one {Une tâche demande votre attention} other {# tâches demandent votre attention}}",
+      "greeting": "Bonjour {name},",
+      "intro": "{count, plural, one {Cette tâche arrive à échéance :} other {Ces tâches arrivent à échéance :}}",
+      "cta": "Voir mes tâches"
+    }
+  },
+  "errors": { "not_found": "Page introuvable", "back_home": "Retour à l'accueil" },
+  "validation": {
+    "required": "Ce champ est obligatoire.",
+    "unique": "Cette valeur est déjà utilisée.",
+    "string.min": "Doit contenir au moins {min} caractères.",
+    "string.max": "Doit contenir au plus {max} caractères."
+  }
+}

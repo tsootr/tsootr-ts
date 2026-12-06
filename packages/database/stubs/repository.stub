@@ -1,0 +1,8 @@
+import { Repository } from '@tsootr/database'
+import { {{ tableVar }} } from '../tables/{{ tableFile }}'
+
+/**
+ * Queries for {{ tableVar }}. `Repository(table)` already injects the Database: add `@inject(Database, …)` and a
+ * constructor only when the repository needs more (an `@inject()` without arguments would drop the Database).
+ */
+export class {{ class }} extends Repository({{ tableVar }}) {}

@@ -1,0 +1,4 @@
+import { Event } from '@tsootr/core'
+
+/** {{ base }}: emit it with `ctx.get(EventBus).emit({{ class }}, payload)`. */
+export class {{ class }} extends Event<{ id: string }>('{{ eventName }}') {}

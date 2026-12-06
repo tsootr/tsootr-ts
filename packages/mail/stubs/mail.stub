@@ -1,0 +1,13 @@
+import { defineMail, html } from '@tsootr/mail'
+
+type {{ base }}Props = { name: string }
+
+/** {{ base }}: written in the recipient's locale (`t`); `preview()` feeds `tsootr mail:preview`. */
+export const {{ camel }}Mail = defineMail({
+  name: '{{ mailName }}',
+  build: ({ t }, { name }: {{ base }}Props) => ({
+    subject: t('{{ mailName }}.subject', { name }),
+    html: html`<p>${t('{{ mailName }}.greeting', { name })}</p>`,
+  }),
+  preview: () => ({ name: 'Ada' }),
+})

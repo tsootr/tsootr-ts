@@ -1,0 +1,49 @@
+{
+  "name": "@tsootr/auth",
+  "version": "0.0.0",
+  "description": "Sessions, API tokens, passwords, phone + OTP, policies.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tsootr/kit-ts.git",
+    "directory": "packages/auth"
+  },
+  "keywords": [
+    "tsootr",
+    "bun",
+    "framework"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "migrations",
+    "stubs",
+    "README.md"
+  ],
+  "engines": {
+    "bun": ">=1.3.14"
+  },
+  "peerDependencies": {
+    "@tsootr/core": "workspace:*",
+    "@tsootr/http": "workspace:*",
+    "@tsootr/database": "workspace:*",
+    "@tsootr/notification": "workspace:*",
+    "@tsootr/cache": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@tsootr/notification": {
+      "optional": true
+    },
+    "@tsootr/cache": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@tsootr/notification": "workspace:*",
+    "@tsootr/cache": "workspace:*",
+    "@tsootr/testing": "workspace:*"
+  }
+}

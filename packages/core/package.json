@@ -1,0 +1,31 @@
+{
+  "name": "@tsootr/core",
+  "version": "0.0.0",
+  "description": "App, registry and @inject, providers, config and env, Context, events, logger, errors, i18n, Money, Clock.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tsootr/kit-ts.git",
+    "directory": "packages/core"
+  },
+  "keywords": [
+    "tsootr",
+    "bun",
+    "framework"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./internal": "./src/internal.ts"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "engines": {
+    "bun": ">=1.3.14"
+  },
+  "peerDependencies": {
+    "@tsootr/validation": "workspace:*"
+  }
+}

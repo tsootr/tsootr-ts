@@ -1,0 +1,12 @@
+import { defineNotification } from '@tsootr/notification'
+
+type {{ base }}Props = { id: string }
+
+/** {{ base }}: one message per channel, built in the recipient's locale. */
+export const {{ camel }} = defineNotification({
+  name: '{{ notificationName }}',
+  messages: {
+    sms: ({ t }, { id }: {{ base }}Props) => t('{{ notificationName }}.sms', { id }),
+    database: (_ctx, { id }: {{ base }}Props) => ({ id }),
+  },
+})

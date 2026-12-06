@@ -1,0 +1,72 @@
+{
+  "name": "@tsootr/testing",
+  "version": "0.0.0",
+  "description": "Test kit: testApp(), HTTP assertions, database isolation, fakes, time travel.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tsootr/kit-ts.git",
+    "directory": "packages/testing"
+  },
+  "keywords": [
+    "tsootr",
+    "bun",
+    "framework"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "engines": {
+    "bun": ">=1.3.14"
+  },
+  "peerDependencies": {
+    "@tsootr/core": "workspace:*",
+    "@tsootr/validation": "workspace:*",
+    "@tsootr/http": "workspace:*",
+    "@tsootr/database": "workspace:*",
+    "@tsootr/queue": "workspace:*",
+    "@tsootr/cache": "workspace:*",
+    "@tsootr/auth": "workspace:*",
+    "@tsootr/mail": "workspace:*",
+    "@tsootr/notification": "workspace:*",
+    "@tsootr/storage": "workspace:*",
+    "@tsootr/cli": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@tsootr/validation": {
+      "optional": true
+    },
+    "@tsootr/http": {
+      "optional": true
+    },
+    "@tsootr/database": {
+      "optional": true
+    },
+    "@tsootr/queue": {
+      "optional": true
+    },
+    "@tsootr/cache": {
+      "optional": true
+    },
+    "@tsootr/auth": {
+      "optional": true
+    },
+    "@tsootr/mail": {
+      "optional": true
+    },
+    "@tsootr/notification": {
+      "optional": true
+    },
+    "@tsootr/storage": {
+      "optional": true
+    },
+    "@tsootr/cli": {
+      "optional": true
+    }
+  }
+}

@@ -1,0 +1,27 @@
+import { inject } from '@tsootr/core'
+import type { HttpContext } from '@tsootr/http'
+import { RequestHandler } from '@tsootr/http'
+import { v } from '@tsootr/validation'
+
+const {{ base }}Input = v.object({
+  // name: v.string().trim().min(1).max(200),
+})
+type {{ base }}Input = v.infer<typeof {{ base }}Input>
+
+/** One request: authorize, then validate, then handle (route: r.post('/…', {{ class }})). */
+@inject()
+export class {{ class }} extends RequestHandler<{{ base }}Input> {
+  /** Throw to refuse (UnauthorizedError 401, ForbiddenError 403), or return false (403). */
+  authorize(_ctx: HttpContext) {
+    return true
+  }
+
+  /** The input, checked: a ValidationError (422) when it is not valid. */
+  validate({ request }: HttpContext) {
+    return request.validate({{ base }}Input)
+  }
+
+  async handle(_ctx: HttpContext, input: {{ base }}Input) {
+    return { ok: true, input }
+  }
+}

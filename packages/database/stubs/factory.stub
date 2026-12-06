@@ -1,0 +1,6 @@
+import { factory } from '@tsootr/database'
+import { {{ tableVar }} } from '../tables/{{ tableFile }}'
+
+export const {{ class }} = factory({{ tableVar }}, ({ seq, fake }) => ({
+  // name: `{{ base }} ${seq}`,
+}))

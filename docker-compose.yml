@@ -1,0 +1,15 @@
+# Development and test services: `docker compose up -d`
+# Postgres-first (ADR-0002): no Redis by default. Add it only to test the optional Redis drivers.
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment: { POSTGRES_USER: tsootr, POSTGRES_PASSWORD: tsootr, POSTGRES_DB: tsootr }
+    ports: ["5432:5432"]
+  mailpit:
+    image: axllent/mailpit
+    ports: ["1025:1025", "8025:8025"]
+  s3: # S3_ENDPOINT=http://localhost:9000, then create the bucket "tsootr"
+    image: rustfs/rustfs:1.0.5
+    command: /data
+    environment: { RUSTFS_ACCESS_KEY: tsootr, RUSTFS_SECRET_KEY: tsootr-secret }
+    ports: ["9000:9000"]

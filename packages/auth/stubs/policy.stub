@@ -1,0 +1,19 @@
+import { type AuthUser, inject } from '@tsootr/core'
+import { Policy } from '@tsootr/auth'
+
+/** Who may do what with a {{ base }}: `await ctx.auth.authorize({{ class }}, 'update', {{ camel }})`. */
+@inject()
+export class {{ class }} extends Policy {
+  /** Runs before every ability: true allows, false refuses, undefined goes on to the ability. */
+  before(_user: AuthUser): boolean | undefined {
+    return undefined
+  }
+
+  view(_user: AuthUser, _{{ camel }}: { id: string }): boolean {
+    return false
+  }
+
+  update(_user: AuthUser, _{{ camel }}: { id: string }): boolean {
+    return false
+  }
+}
