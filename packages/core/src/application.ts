@@ -50,6 +50,7 @@ export class Application extends Container {
   protected booted: (ServiceProvider & ProviderHooks)[] = []
   protected state: State = 'created'
   private signalHandler?: () => void
+  private stopping?: Promise<void>
 
   constructor(options: ApplicationOptions = {}) {
     super()
@@ -197,23 +198,39 @@ export class Application extends Container {
     return this
   }
 
-  /** Shut providers down in reverse boot order. Safe to call twice. Errors are collected, then thrown together. */
-  async shutdown(): Promise<void> {
-    if (this.state === 'stopped' || this.state === 'stopping' || this.state === 'created') return
+  /**
+   * Shut providers down in reverse boot order. Safe to call twice: a call made while shutting down waits for the
+   * same shutdown. Errors are collected, then thrown together.
+   */
+  shutdown(): Promise<void> {
+    if (this.stopping) return this.stopping
+    if (this.state === 'stopped' || this.state === 'created') return Promise.resolve()
+    this.stopping = this.stop().finally(() => {
+      this.stopping = undefined
+    })
+    return this.stopping
+  }
+
+  private async stop(): Promise<void> {
     if (this.state === 'registered') {
       this.state = 'stopped'
       await this.dispose()
       return
     }
     this.state = 'stopping'
-    if (this.signalHandler) {
-      process.off('SIGTERM', this.signalHandler)
-      process.off('SIGINT', this.signalHandler)
+    try {
+      const errors = await this.shutdownBooted()
+      await this.dispose()
+      this.state = 'stopped'
+      if (errors.length) throw new AggregateError(errors, `${errors.length} provider(s) failed to shut down`)
+    } finally {
+      // removed only now: a repeated SIGTERM during the drain must join it, not kill the process (RFC 0001 §5)
+      if (this.signalHandler) {
+        process.off('SIGTERM', this.signalHandler)
+        process.off('SIGINT', this.signalHandler)
+        this.signalHandler = undefined
+      }
     }
-    const errors = await this.shutdownBooted()
-    await this.dispose()
-    this.state = 'stopped'
-    if (errors.length) throw new AggregateError(errors, `${errors.length} provider(s) failed to shut down`)
   }
 
   protected async shutdownBooted(): Promise<unknown[]> {
@@ -241,8 +258,8 @@ export class Application extends Container {
         },
       )
     }
-    process.once('SIGTERM', this.signalHandler)
-    process.once('SIGINT', this.signalHandler)
+    process.on('SIGTERM', this.signalHandler)
+    process.on('SIGINT', this.signalHandler)
   }
 }
 

@@ -117,6 +117,35 @@ describe('start / shutdown', () => {
     expect(e.errors.map((x: Error) => x.message)).toEqual(['b failed', 'a failed'])
     expect(log).toEqual(['b', 'a'])
   })
+
+  test('a shutdown called during another waits for it, and providers shut down once', async () => {
+    let release!: () => void
+    class Slow extends ServiceProvider {
+      async shutdown() {
+        log.push('slow start')
+        await new Promise<void>((r) => (release = r))
+        log.push('slow end')
+      }
+    }
+    const app = await new Application().useProviders([Slow]).start()
+    const first = app.shutdown()
+    const second = app.shutdown().then(() => log.push('second resolved'))
+    await Bun.sleep(5)
+    expect(log).toEqual(['slow start'])
+    release()
+    await Promise.all([first, second])
+    expect(log).toEqual(['slow start', 'slow end', 'second resolved'])
+  })
+
+  test('the signal handlers stay installed until shutdown ends, then go', async () => {
+    const before = process.listenerCount('SIGTERM')
+    const app = await new Application().start({ signals: true })
+    expect(process.listenerCount('SIGTERM')).toBe(before + 1)
+    const done = app.shutdown()
+    expect(process.listenerCount('SIGTERM')).toBe(before + 1)
+    await done
+    expect(process.listenerCount('SIGTERM')).toBe(before)
+  })
 })
 
 describe('provider ordering', () => {
