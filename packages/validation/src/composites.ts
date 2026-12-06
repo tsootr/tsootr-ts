@@ -154,7 +154,7 @@ export class UnionSchema<T extends readonly [Schema, ...Schema[]]> extends Schem
   }
   _run(value: unknown, ctx: Ctx): T[number]['_output'] | Invalid {
     for (const option of this.options) {
-      const trial: Ctx = { path: [...ctx.path], issues: [], pending: ctx.pending }
+      const trial: Ctx = { ...ctx, path: [...ctx.path], issues: [] }
       const r = option._parse(value, trial)
       if (r !== INVALID && trial.issues.length === 0) return r
     }

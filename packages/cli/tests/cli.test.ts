@@ -165,6 +165,16 @@ export const modules: ModuleDefinition[] = [
     expect(await again.kernel.run(['make:event', 'invoices', 'InvoicePaid'])).toBe(1) // never overwrites
     expect(again.io.out).toContain('exists (use --force to overwrite)')
   })
+
+  test('a generator refuses a folder when the role is a file (RFC 0002 rule 1), and says how to fix it', async () => {
+    writeFileSync(join(root, 'modules/invoices/commands.ts'), 'export {}\n')
+    const { kernel, io } = kernelIn(root)
+    expect(await kernel.run(['make:command', 'invoices', 'Archive'])).toBe(1)
+    expect(io.out).toContain('modules/invoices/commands.ts exists, so modules/invoices/commands/ cannot')
+    expect(io.out).toContain('Move modules/invoices/commands.ts to modules/invoices/commands/index.ts')
+    expect(existsSync(join(root, 'modules/invoices/commands/archive-command.ts'))).toBe(false)
+    rmSync(join(root, 'modules/invoices/commands.ts'))
+  })
 })
 
 describe('tsootr.toml (RFC 0004)', () => {

@@ -150,7 +150,7 @@ export const httpCommands = [
     'Create a request handler (authorize, validate, handle)',
     (n) => `route: r.post('/${n.kebab}', ${n.class})`,
   ),
-  make('validator', 'schemas', 'Create a request validator'),
+  make('validator', 'schemas', 'Create a validator class (schema, then after() checks that may use services)'),
   make('middleware', 'middleware', 'Create a middleware class'),
   make(
     'exception',

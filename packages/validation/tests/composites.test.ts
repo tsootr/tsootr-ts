@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { v } from '../src'
-import { assertType, type Equal, errorsOf } from './type-helpers'
+import { assertType, type Equal, errorsOf, errorsOfAsync } from './type-helpers'
 
 describe('object', () => {
   const Todo = v.object({
@@ -130,5 +130,84 @@ describe('array, union, record', () => {
     const Csv = v.string().transform((s) => s.split(','))
     expect(Csv.parse('a,b')).toEqual(['a', 'b'])
     assertType<Equal<v.infer<typeof Csv>, string[]>>()
+  })
+})
+
+describe('transform: only once the checks before it passed', () => {
+  const isJson = (s: string) => {
+    try {
+      JSON.parse(s)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  test('a failed refine() stops the transform: a 422, never the error the transform would throw', () => {
+    const Json = v
+      .string()
+      .refine(isJson, { message: 'not_json' })
+      .transform((s) => JSON.parse(s) as unknown)
+    expect(errorsOf(() => Json.parse('{oops'))).toEqual({ '': ['not_json'] })
+    expect(Json.parse('{"a":1}')).toEqual({ a: 1 })
+  })
+
+  test('a refine() after the transform checks its output; every refinement of a schema reports', () => {
+    const Tags = v
+      .string()
+      .refine((s) => s.length < 20, { message: 'too_long' })
+      .refine((s) => !s.includes(';'), { message: 'semicolon' })
+      .transform((s) => s.split(','))
+      .refine((tags) => tags.length <= 2, { message: 'too_many' })
+    expect(Tags.parse('a,b')).toEqual(['a', 'b'])
+    expect(errorsOf(() => Tags.parse('a,b,c'))).toEqual({ '': ['too_many'] })
+    expect(errorsOf(() => Tags.parse('a;b,c,d,e,f,g,h,i,j,k'))).toEqual({ '': ['too_long', 'semicolon'] })
+  })
+
+  test('parseAsync: the transform waits for async refinements, and skips a value that failed one', async () => {
+    const seen: string[] = []
+    const checks: string[] = []
+    const Code = v
+      .string()
+      .refineAsync(
+        async (s) => {
+          checks.push(s)
+          return s !== 'taken'
+        },
+        { message: 'taken' },
+      )
+      .transform((s) => {
+        seen.push(s)
+        return s.toUpperCase()
+      })
+      .refineAsync(async (s) => s !== 'BANNED', { message: 'banned' })
+    expect(await errorsOfAsync(() => Code.parseAsync('taken'))).toEqual({ '': ['taken'] })
+    expect(seen).toEqual([])
+    expect(await Code.parseAsync('free')).toBe('FREE')
+    expect(await errorsOfAsync(() => Code.parseAsync('banned'))).toEqual({ '': ['banned'] })
+    expect(checks.filter((c) => c === 'free')).toEqual(['free']) // each async check runs once per value
+  })
+
+  test('parseAsync: every problem at once, sync and async, across fields, arrays and unions', async () => {
+    const Form = v.object({
+      name: v.string().min(2),
+      email: v.string().refineAsync(async (e) => e !== 'used@example.test', { message: 'email_used' }),
+      tags: v.array(v.string().refineAsync(async (t) => t !== 'x', { message: 'bad_tag' })),
+      id: v.union([v.string().refineAsync(async (s) => s.startsWith('u_'), { message: 'no' }), v.number()]),
+    })
+    expect(
+      await errorsOfAsync(() => Form.parseAsync({ name: 'A', email: 'used@example.test', tags: ['a', 'x'], id: 'z' })),
+    ).toEqual({
+      name: ['validation.string.min'],
+      email: ['email_used'],
+      'tags.1': ['bad_tag'],
+      id: ['validation.union'],
+    })
+    expect(await Form.parseAsync({ name: 'Ada', email: 'ada@example.test', tags: ['a'], id: 'u_1' })).toEqual({
+      name: 'Ada',
+      email: 'ada@example.test',
+      tags: ['a'],
+      id: 'u_1',
+    })
   })
 })

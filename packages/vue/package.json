@@ -1,6 +1,6 @@
 {
   "name": "@tsootr/vue",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Views and islands (RFC 0012): Vue pages rendered on the server, components hydrated as islands, asset build.",
   "license": "MIT",
   "author": "Tsootr",

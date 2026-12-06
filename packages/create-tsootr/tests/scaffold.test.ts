@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { SQL } from 'bun'
 import { DEV_PACKAGES, names, PACKAGES, packageJson, STARTERS, type Starter, scaffold } from '../src'
@@ -51,6 +51,22 @@ describe.each([...STARTERS])('the %s starter', (starter) => {
   const app = join(tmp, starter, 'My Shop')
   const expected = EXPECT[starter]
   let files: string[] = []
+  let refused: { code: number; said: string } | undefined
+  let made = { code: -1, said: '' }
+  /** `tsootr make:validator <first module> Register`, with the app's own .env. */
+  const makeValidator = async () => {
+    const proc = Bun.spawn(
+      [process.execPath, '--no-env-file', CLI, 'make:validator', expected.modules[0] as string, 'Register'],
+      {
+        cwd: app,
+        env: { ...process.env, TSOOTR_ENV: undefined, DATABASE_URL: undefined },
+        stdout: 'pipe',
+        stderr: 'pipe',
+      },
+    )
+    const said = (await new Response(proc.stdout).text()) + (await new Response(proc.stderr).text())
+    return { code: await proc.exited, said }
+  }
   beforeAll(async () => {
     files = await scaffold({ dir: app, version: '0.1.0', template: starter })
     // what `bun install` would do, with this workspace's packages
@@ -58,6 +74,28 @@ describe.each([...STARTERS])('the %s starter', (starter) => {
     for (const p of [...PACKAGES, ...DEV_PACKAGES, 'auth'])
       symlinkSync(join(PACKAGES_DIR, p), join(app, 'node_modules/@tsootr', p))
     symlinkSync(realpathSync(join(PACKAGES_DIR, 'vue/node_modules/vue')), join(app, 'node_modules/vue'))
+    // a generated validator class, so the type-check below covers the stub too
+    const module = `modules/${expected.modules[0]}`
+    if (existsSync(join(app, `${module}/schemas.ts`))) {
+      // RFC 0002 rule 1: schemas.ts and schemas/ cannot both exist; the generator says how to move the file
+      refused = await makeValidator()
+      mkdirSync(join(app, `${module}/schemas`))
+      renameSync(join(app, `${module}/schemas.ts`), join(app, `${module}/schemas/index.ts`))
+      files = files.map((f) => (f === `${module}/schemas.ts` ? `${module}/schemas/index.ts` : f))
+    }
+    made = await makeValidator()
+  })
+
+  test("make:validator writes a Validator class in the module's schemas/, never beside a schemas.ts", () => {
+    const module = `modules/${expected.modules[0]}`
+    if (refused) {
+      expect(refused.code).toBe(1)
+      expect(refused.said).toContain(`Move ${module}/schemas.ts to ${module}/schemas/index.ts`)
+    }
+    expect(made.code, made.said).toBe(0)
+    const file = readFileSync(join(app, `${module}/schemas/register-validator.ts`), 'utf8')
+    expect(file).toContain('export class RegisterValidator extends Validator')
+    expect(file).toContain('export type RegisterInput')
   })
 
   test('files: the base and the starter, dot files renamed, .tpl dropped, placeholders filled, a fresh key', () => {

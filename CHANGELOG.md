@@ -2,6 +2,16 @@
 
 Every `@tsootr/*` package and `create-tsootr` share one version.
 
+## 0.1.2
+
+- `make:validator` creates a `Validator` class (a schema, an `after()` hook, `@inject`), as its description always
+  said, instead of a plain schema.
+- Generators refuse to create a folder beside a file of the same role (`schemas/` beside `schemas.ts`, which
+  RFC 0002 rule 1 forbids and `doctor` reports), and say how to move the file.
+- @tsootr/validation: `transform()` and the rules chained after it run only once every rule before them passed,
+  including `refine()` and `refineAsync()`. A failed refinement used to let the transform run on the invalid value,
+  so `refine(isJson).transform(JSON.parse)` threw a `SyntaxError` (a 500) instead of a `ValidationError` (a 422).
+
 ## 0.1.1
 
 - `tsootr build --static [--out dist]` (@tsootr/vue, RFC 0012 §8) renders the app's pages to files for a static host.

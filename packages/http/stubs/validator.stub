@@ -1,7 +1,20 @@
-import { v } from '@tsootr/validation'
+import { inject } from '@tsootr/core'
+import { type AfterInfo, type Fail, v, Validator } from '@tsootr/validation'
 
-export const {{ class }} = v.object({
-  // name: v.string().trim().min(1).max(200),
-})
+/**
+ * Checks a request's input: the schema, then `after()`. Use it with `request.validate({{ class }})`, or return that
+ * from a request handler's `validate()`. The container builds it, so list services in `@inject(...)`.
+ */
+@inject()
+export class {{ class }} extends Validator {
+  schema = v.object({
+    // email: v.email(),
+  })
 
-export type {{ base }}Input = v.infer<typeof {{ class }}>
+  /** Checks that need services, once the schema passed: `fail('email', 'validation.unique')`. */
+  async after(_data: v.infer<this['schema']>, _fail: Fail, _info: AfterInfo) {
+    // during live validation, `_info.only` lists the fields being checked: skip the checks of other fields
+  }
+}
+
+export type {{ base }}Input = v.infer<{{ class }}['schema']>

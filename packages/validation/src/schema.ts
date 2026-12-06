@@ -8,8 +8,10 @@ export type Invalid = typeof INVALID
 export type Ctx = {
   path: (string | number)[]
   issues: Issue[]
-  /** Async refinements collected during `parseAsync`; null in `parse()` (sync). */
+  /** Async refinements started during this pass of `parseAsync`; null in `parse()` (sync). */
   pending: Promise<void>[] | null
+  /** `parseAsync`: the async refinements already settled, by refinement and path, kept across passes. */
+  known?: Map<object, Map<string, boolean>>
 }
 
 export type JsonSchema = Record<string, unknown>
@@ -56,23 +58,40 @@ export abstract class Schema<Out = unknown, In = Out> implements StandardSchemaV
   /** JSON Schema for this schema alone (no `$schema`). */
   abstract _json(): JsonSchema
 
-  /** Run the schema and its refinements. */
+  /**
+   * Run the schema and its refinements. A value that fails a refinement, or whose async refinement has not settled
+   * yet, is INVALID: a `transform()` or a refinement chained after it never sees it.
+   */
   _parse(value: unknown, ctx: Ctx): Out | Invalid {
     const result = this._run(value, ctx)
     if (result === INVALID) return result
+    let valid = true
     for (const r of this._def.refines ?? []) {
-      const at = [...ctx.path, ...r.path]
-      const report = () => {
-        ctx.issues.push({ path: at, code: r.code, message: r.message, params: r.params })
-      }
-      if (r.async) {
+      let ok: boolean | undefined
+      if (!r.async) ok = r.check(result) as boolean
+      else {
         if (!ctx.pending) throw new Error('This schema has async refinements: use parseAsync() instead of parse().')
-        ctx.pending.push(Promise.resolve(r.check(result)).then((ok) => (ok ? undefined : report())))
-        continue
+        const known = ctx.known ?? new Map<object, Map<string, boolean>>()
+        ctx.known = known
+        const key = JSON.stringify(ctx.path)
+        ok = known.get(r)?.get(key)
+        if (ok === undefined) {
+          // settled before the next pass of parseAsync(), which then knows the outcome
+          ctx.pending.push(
+            Promise.resolve(r.check(result)).then((passed) => {
+              known.set(r, (known.get(r) ?? new Map()).set(key, passed))
+            }),
+          )
+          valid = false
+          continue
+        }
       }
-      if (!(r.check(result) as boolean)) report()
+      if (!ok) {
+        ctx.issues.push({ path: [...ctx.path, ...r.path], code: r.code, message: r.message, params: r.params })
+        valid = false
+      }
     }
-    return result
+    return valid ? result : INVALID
   }
 
   /** Record an issue at the current path, using the schema's custom message if it has one. */
@@ -97,13 +116,23 @@ export abstract class Schema<Out = unknown, In = Out> implements StandardSchemaV
     return result
   }
 
-  /** Parse with async refinements (for example a file's type sniffed from its bytes). */
+  /**
+   * Parse with async refinements (for example a file's type sniffed from its bytes). Each pass starts the async
+   * refinements it reaches; once they settle, the next pass knows their outcome, until a pass starts none. So a
+   * transform runs only on a value whose refinements all passed, and runs again in each pass: keep transforms pure.
+   */
   async parseAsync(value: unknown): Promise<Out> {
-    const ctx: Ctx = { path: [], issues: [], pending: [] }
-    const result = this._parse(value, ctx)
-    await Promise.all(ctx.pending ?? [])
-    if (ctx.issues.length || result === INVALID) throw new ValidationError(ctx.issues)
-    return result
+    const known = new Map<object, Map<string, boolean>>()
+    for (;;) {
+      const ctx: Ctx = { path: [], issues: [], pending: [], known }
+      const result = this._parse(value, ctx)
+      if (ctx.pending?.length) {
+        await Promise.all(ctx.pending)
+        continue
+      }
+      if (ctx.issues.length || result === INVALID) throw new ValidationError(ctx.issues)
+      return result
+    }
   }
 
   safeParse(value: unknown): SafeParseResult<Out> {

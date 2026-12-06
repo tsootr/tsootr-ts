@@ -279,10 +279,6 @@ export abstract class Command {
     }
   }
 
-  /**
-   * Write a file from a stub (`{{ name }}` placeholders). The app's `stubs/<stub>` wins over the package's.
-   * Never overwrites unless `force`; prints what it wrote. Returns false if the file existed.
-   */
   /** True when `modules/<module>/` exists; otherwise explains (generators never create modules implicitly). */
   protected requireModule(module: string): boolean {
     if (moduleNames(this.app.rootDir).includes(module)) return true
@@ -290,6 +286,11 @@ export abstract class Command {
     return false
   }
 
+  /**
+   * Write a file from a stub (`{{ name }}` placeholders). The app's `stubs/<stub>` wins over the package's.
+   * Never overwrites unless `force`; prints what it wrote. Returns false if the file existed, or if its folder is
+   * also a file (`schemas.ts` beside `schemas/`, which RFC 0002 rule 1 forbids).
+   */
   protected generate(
     stubDir: string,
     stub: string,
@@ -301,6 +302,19 @@ export abstract class Command {
     const own = join(root, 'stubs', stub)
     const template = readFileSync(existsSync(own) ? own : join(stubDir, stub), 'utf8')
     const path = join(root, target)
+    // RFC 0002 rule 1: a role is a file or a folder, never both
+    const asFile = `${dirname(path)}.ts`
+    if (existsSync(asFile)) {
+      const file = relative(root, asFile)
+      this.error(
+        `${file} exists, so ${relative(root, dirname(path))}/ cannot (RFC 0002: a role is a file or a folder).`,
+      )
+      this.line(
+        `  Move ${file} to ${file.slice(0, -'.ts'.length)}/index.ts and run this again. Imports of it keep working;`,
+      )
+      this.line(`  its own relative imports go one folder up ('./tables' becomes '../tables').`)
+      return false
+    }
     if (existsSync(path) && !force) {
       this.warn(`${relative(root, path)} exists (use --force to overwrite)`)
       return false
