@@ -4,6 +4,7 @@
   "files": {
     "includes": [
       "packages/**",
+      "conformance/**",
       "scripts/**",
       "*.json",
       "!**/node_modules",

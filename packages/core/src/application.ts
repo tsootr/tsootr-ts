@@ -121,6 +121,11 @@ export class Application extends Container {
     return this.state === 'running'
   }
 
+  /** The providers that booted, in boot order (RFC 0001 §3: a topological sort of `dependsOn`). */
+  get bootOrder(): readonly ProviderClass[] {
+    return this.booted.map((p) => p.constructor as ProviderClass)
+  }
+
   /** The providers given to `useProviders()`, in that order. */
   get providers(): readonly ProviderClass[] {
     return this.providerClasses

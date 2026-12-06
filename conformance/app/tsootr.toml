@@ -1,0 +1,13 @@
+# The reference app of the conformance suite (spec/conformance/README.md): these processes are part of the contract.
+[app]
+name = "conformance"
+kit = "ts"
+spec = "0"
+
+[processes.web]
+command = "tsootr serve"
+port = 3000
+health = "/_health"
+
+[processes.worker]
+command = "tsootr queue:work --queue=default,x"

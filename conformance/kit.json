@@ -1,0 +1,5 @@
+{
+  "kit": "ts",
+  "app": "app",
+  "cli": ["bun", "--no-env-file", "../packages/cli/src/bin.ts"]
+}

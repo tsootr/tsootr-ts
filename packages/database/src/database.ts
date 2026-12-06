@@ -327,6 +327,11 @@ export class Database extends Queryable {
   /**
    * A cluster-wide mutex in Postgres: only one holder of `key` at a time, across all app instances. Inside a
    * transaction the lock lasts until it ends; outside, a dedicated connection holds it while `fn` runs.
+   *
+   * Outside a transaction it waits by polling `pg_try_advisory_lock`, not with a blocking `pg_advisory_lock`: a
+   * session blocked in that statement holds a snapshot, and a holder running `CREATE INDEX CONCURRENTLY` (a
+   * `-- tsootr:no-transaction` migration) waits for every older snapshot, so the two would wait for each other
+   * forever. Postgres does not detect that deadlock (RFC 0005 §5).
    */
   async advisoryLock<T>(key: string, fn: () => Promise<T> | T): Promise<T> {
     const tx = this.current
@@ -336,7 +341,11 @@ export class Database extends Queryable {
     }
     const conn = await this.transactionPool.reserve() // reserve-only pool (see transactionPool)
     try {
-      await conn.unsafe('select pg_advisory_lock(hashtextextended($1, 0))', [key])
+      for (let delay = 10; ; delay = Math.min(delay * 2, 250)) {
+        const [row] = await conn.unsafe('select pg_try_advisory_lock(hashtextextended($1, 0)) as locked', [key])
+        if (row?.locked) break
+        await Bun.sleep(delay)
+      }
       try {
         return await fn()
       } finally {

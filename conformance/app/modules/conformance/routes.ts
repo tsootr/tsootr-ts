@@ -1,0 +1,52 @@
+import { Database } from '@tsootr/database'
+import { json, routes } from '@tsootr/http'
+import { Queue } from '@tsootr/queue'
+import { SERVICE } from './provider'
+
+class Rollback extends Error {}
+
+/** The `/_conformance/*` endpoints of the suite's contract (spec/conformance/README.md). Never in a real app. */
+export default routes(
+  '/_conformance',
+  (r) => {
+    r.get('/config', ({ app }) => ({ value: app.config<string>('conformance.value') }))
+
+    r.get('/boot-order', ({ app }) => ({
+      providers: app.bootOrder.map((p) => ({
+        name: p.name,
+        depends_on: ((p as { dependsOn?: { name: string }[] }).dependsOn ?? []).map((d) => d.name),
+      })),
+    }))
+
+    r.get('/missing-binding', ({ get }) => get(SERVICE))
+
+    r.get('/slow', async ({ request }) => {
+      await Bun.sleep(Number(request.query('ms') ?? 1000))
+      return { done: true }
+    })
+
+    r.post('/dispatch', async ({ request, get }) => {
+      const body = (await request.body()) as {
+        name: string
+        payload: unknown
+        queue?: string
+        unique_key?: string
+        rollback?: boolean
+      }
+      const options = { queue: body.queue, uniqueKey: body.unique_key }
+      if (body.rollback) {
+        await get(Database)
+          .transaction(async () => {
+            await get(Queue).dispatch(body.name, body.payload, options)
+            throw new Rollback()
+          })
+          .catch((error) => {
+            if (!(error instanceof Rollback)) throw error
+          })
+        return json({ id: null }, { status: 202 })
+      }
+      return json({ id: await get(Queue).dispatch(body.name, body.payload, options) }, { status: 202 })
+    })
+  },
+  { group: 'api' },
+)

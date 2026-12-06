@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "conformance/app"
   ],
   "scripts": {
     "lint": "biome check .",
@@ -11,7 +12,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "bun test packages scripts",
     "check:graph": "bun scripts/check-graph.ts",
-    "check": "bun run lint && bun run typecheck && bun run check:graph && bun run test"
+    "check": "bun run lint && bun run typecheck && bun run check:graph && bun run test",
+    "conformance": "bun ${TSOOTR_SPEC_DIR:-../spec}/conformance/run.ts conformance/kit.json"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",

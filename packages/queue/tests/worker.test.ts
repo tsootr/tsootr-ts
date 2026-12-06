@@ -146,6 +146,14 @@ describeDb('the Postgres queue (RFC 0006 conformance)', () => {
     expect(await queue.stats()).toEqual([{ queue: 'default', ready: 0, delayed: 1, reserved: 0, failed: 0 }])
   })
 
+  test("a name dispatch uses the registered job's settings", async () => {
+    const id = await queue.dispatch(broken.name, { id: 'by-name' })
+    const envelope = await queue.db.value<{ max_attempts: number }>(
+      sql`select envelope from tsootr_jobs where id = ${id}`,
+    )
+    expect(envelope?.max_attempts).toBe(broken.maxAttempts)
+  })
+
   test("a name with no job in this worker (another kit's job) goes to the failed table", async () => {
     await queue.dispatch('billing.embed_invoice', { id: 1 })
     await worker.drain()

@@ -1,0 +1,14 @@
+{
+  "name": "tsootr-conformance-app",
+  "private": true,
+  "type": "module",
+  "description": "The TS kit's reference app for the conformance suite (spec/conformance). Not published.",
+  "dependencies": {
+    "@tsootr/core": "workspace:*",
+    "@tsootr/validation": "workspace:*",
+    "@tsootr/http": "workspace:*",
+    "@tsootr/database": "workspace:*",
+    "@tsootr/queue": "workspace:*",
+    "@tsootr/cli": "workspace:*"
+  }
+}

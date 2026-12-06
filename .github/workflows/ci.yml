@@ -38,3 +38,14 @@ jobs:
       - run: bun run typecheck
       - run: bun run check:graph
       - run: bun run test
+      # the conformance suite lives in the spec repo; TSOOTR_SPEC_TOKEN (read access) is needed while it is private
+      - name: Check out the spec
+        uses: actions/checkout@v7
+        with:
+          repository: tsootr/tsootr-spec
+          path: spec
+          token: ${{ secrets.TSOOTR_SPEC_TOKEN || github.token }}
+      - name: Conformance suite
+        run: bun run conformance
+        env:
+          TSOOTR_SPEC_DIR: spec

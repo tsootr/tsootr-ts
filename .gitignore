@@ -3,6 +3,7 @@ node_modules/
 .env.*
 !.env.example
 !packages/*/tests/fixture/**/.env*
+!conformance/app/.env*
 .tsootr/
 storage/*
 !storage/.gitkeep

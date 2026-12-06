@@ -119,12 +119,26 @@ export class MigrateStatusCommand extends DatabaseCommand {
 
   async handle({ json }: Command.Args<typeof MigrateStatusCommand>) {
     const status = await this.migrator().status()
-    if (json) return this.line(JSON.stringify(status))
+    // RFC 0009 §6: the same shape in every kit
+    if (json)
+      return this.line(
+        JSON.stringify({
+          migrations: status.map((s) => ({
+            id: s.name,
+            module: s.module,
+            applied: s.ran,
+            batch: s.batch ?? null,
+            applied_at: s.ranAt?.toISOString() ?? null,
+            changed: s.changed ?? false,
+            file: !s.missing,
+          })),
+        }),
+      )
     this.table(
       status.map((s) => ({
         migration: s.name,
         module: s.module,
-        ran: s.ran ? (s.changed ? 'yes (edited!)' : 'yes') : 'pending',
+        ran: s.ran ? (s.missing ? 'yes (no file here)' : s.changed ? 'yes (edited!)' : 'yes') : 'pending',
         batch: s.batch ?? '',
         at: s.ranAt,
       })),

@@ -81,8 +81,9 @@ export class Queue {
   }
 
   /**
-   * Queue a job. Resolves to its id, or null when `uniqueKey` is already held. A name instead of a definition
-   * queues a job that another kit's worker runs (RFC 0006 §5: routing is by queue), with the default settings.
+   * Queue a job. Resolves to its id, or null when `uniqueKey` is already held. A name instead of a definition uses
+   * the job registered under it; an unknown name queues a job that another kit's worker runs (RFC 0006 §5: routing
+   * is by queue), with the default settings.
    */
   async dispatch<P>(job: JobDefinition<P> | string, payload: P, options: DispatchOptions = {}): Promise<string | null> {
     const envelope = this.envelope(job, payload, options)
@@ -102,7 +103,7 @@ export class Queue {
 
   /** Build the envelope of a new job (RFC 0006 §2). */
   envelope<P>(job: JobDefinition<P> | string, payload: P, options: DispatchOptions = {}): Envelope {
-    const def = typeof job === 'string' ? undefined : job
+    const def = typeof job === 'string' ? this.jobs.get(job) : job
     const name = def?.name ?? (job as string)
     checkJobName(name)
     const queue = options.queue ?? def?.queue ?? 'default'

@@ -57,6 +57,8 @@ export type MigrationStatus = {
   ranAt?: Date
   /** True when the file was edited after it ran (RFC 0005 §4). */
   changed?: boolean
+  /** Recorded as applied, but no file here has its id: applied by another service or kit sharing the database. */
+  missing?: boolean
 }
 
 const NAME = /^\d{8}_\d{6}_[a-z0-9_]+\.sql$/
@@ -176,7 +178,12 @@ export class Migrator {
   async status(): Promise<MigrationStatus[]> {
     await this.ensureTable()
     const applied = await this.applied()
-    return this.files().map((f) => {
+    const files = this.files()
+    const known = new Set(files.map((f) => f.name))
+    const elsewhere: MigrationStatus[] = [...applied]
+      .filter(([id]) => !known.has(id))
+      .map(([id, a]) => ({ name: id, module: a.module, ran: true, batch: a.batch, ranAt: a.ranAt, missing: true }))
+    const local: MigrationStatus[] = files.map((f) => {
       const a = applied.get(f.name)
       if (!a) return { name: f.name, module: f.module, ran: false }
       return {
@@ -188,6 +195,7 @@ export class Migrator {
         changed: a.checksum !== f.checksum,
       }
     })
+    return [...local, ...elsewhere].sort((a, b) => a.name.localeCompare(b.name))
   }
 
   /**
