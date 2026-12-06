@@ -41,11 +41,14 @@ export class Translator {
   static fromDirectory(dir: string, config: I18nConfig = {}): Translator {
     const translator = new Translator(config)
     if (!existsSync(dir)) return translator
-    for (const entry of readdirSync(dir)) {
+    // sorted: when two files define the same key, the later one wins, on every filesystem
+    for (const entry of readdirSync(dir).sort()) {
       const full = join(dir, entry)
       if (entry.endsWith('.json')) translator.add(entry.slice(0, -5), JSON.parse(readFileSync(full, 'utf8')))
       else if (statSync(full).isDirectory()) {
-        for (const file of readdirSync(full).filter((f) => f.endsWith('.json'))) {
+        for (const file of readdirSync(full)
+          .filter((f) => f.endsWith('.json'))
+          .sort()) {
           translator.add(entry, { [file.slice(0, -5)]: JSON.parse(readFileSync(join(full, file), 'utf8')) })
         }
       }

@@ -32,7 +32,9 @@ export function moduleMigrations(rootDir: string): MigrationSource[] {
   if (!existsSync(modules)) return []
   return readdirSync(modules, { withFileTypes: true })
     .filter((e) => e.isDirectory() && existsSync(join(modules, e.name, 'migrations')))
-    .map((e) => ({ dir: join(modules, e.name, 'migrations'), module: e.name }))
+    .map((e) => e.name)
+    .sort() // readdir order depends on the filesystem; keep it the same on every machine
+    .map((name) => ({ dir: join(modules, name, 'migrations'), module: name }))
 }
 
 export type MigrationFile = {
