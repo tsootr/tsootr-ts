@@ -129,20 +129,23 @@ export class DatabaseRateLimiter extends RateLimiter {
     const { max, windowMs } = parseRate(limit)
     const stamp = Date.now() * 1000 + Math.floor(Math.random() * 1000)
     const windowUs = windowMs * 1000
-    const raw = await outside(this.db, () =>
-      this.db.value<(bigint | string)[]>(sql`
-        insert into tsootr_rate_limits as r (key, hits, expires_at)
-        values (${key}, array[${stamp}::bigint], now() + ${windowMs} * interval '1 ms')
+    // one statement, under the row lock: the window is pruned, the hit appended only when under `max`, and the
+    // decision stored with it, so concurrent hits are decided one at a time
+    const row = await outside(this.db, () =>
+      this.db.one<{ hits: (bigint | string)[]; allowed: boolean }>(sql`
+        insert into tsootr_rate_limits as r (key, hits, expires_at, allowed)
+        values (${key}, array[${stamp}::bigint], now() + ${windowMs} * interval '1 ms', ${max} > 0)
         on conflict (key) do update set
           hits = (
             select case when count(*) < ${max} then coalesce(array_agg(h order by h), '{}') || ${stamp}::bigint
                         else coalesce(array_agg(h order by h), '{}') end
             from unnest(r.hits) h where h > ${stamp - windowUs}),
+          allowed = (select count(*) < ${max} from unnest(r.hits) h where h > ${stamp - windowUs}),
           expires_at = excluded.expires_at
-        returning hits`),
+        returning hits, allowed`),
     )
-    const hits = (raw ?? []).map(Number)
-    const allowed = hits.includes(stamp)
+    const hits = row.hits.map(Number)
+    const allowed = row.allowed
     const oldest = hits[0] ?? stamp
     return {
       allowed,
