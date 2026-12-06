@@ -50,6 +50,7 @@ export class Application extends Container {
   protected booted: (ServiceProvider & ProviderHooks)[] = []
   protected state: State = 'created'
   private signalHandler?: () => void
+  private signalled = false
   private stopping?: Promise<void>
 
   constructor(options: ApplicationOptions = {}) {
@@ -224,8 +225,9 @@ export class Application extends Container {
       this.state = 'stopped'
       if (errors.length) throw new AggregateError(errors, `${errors.length} provider(s) failed to shut down`)
     } finally {
-      // removed only now: a repeated SIGTERM during the drain must join it, not kill the process (RFC 0001 §5)
-      if (this.signalHandler) {
+      // a repeated SIGTERM during the drain must join it, not kill the process (RFC 0001 §5). After a signal the
+      // handlers stay until process.exit: with none left the OS default applies at once, even between two awaits
+      if (this.signalHandler && !this.signalled) {
         process.off('SIGTERM', this.signalHandler)
         process.off('SIGINT', this.signalHandler)
         this.signalHandler = undefined
@@ -250,6 +252,7 @@ export class Application extends Container {
   handleSignals(): void {
     if (this.signalHandler) return
     this.signalHandler = () => {
+      this.signalled = true
       this.shutdown().then(
         () => process.exit(0),
         (e) => {
