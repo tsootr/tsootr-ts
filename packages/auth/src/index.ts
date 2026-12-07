@@ -18,6 +18,7 @@ export {
   LoginSucceeded,
   OtpSent,
   RecoveryCodesRegenerated,
+  RecoveryCodeUsed,
   TokenCreated,
   TokenRevoked,
   TwoFactorDisabled,

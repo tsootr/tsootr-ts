@@ -13,6 +13,7 @@ import {
   Otp,
   type OtpMessage,
   Policy,
+  RecoveryCodeUsed,
   Tokens,
   TwoFactor,
   totpCode,
@@ -45,11 +46,10 @@ const routes = (r: RouteRegistrar) => {
       const user = await ctx.auth.attemptOtp(await field(ctx, 'phone'), await field(ctx, 'code'))
       return user ? redirect().to('/dashboard') : json({ error: 'code' }, { status: 422 })
     })
-    r.post('/two-factor', async (ctx) =>
-      (await ctx.auth.completeTwoFactor(await field(ctx, 'code')))
-        ? redirect().to('/dashboard')
-        : json({ error: 'code' }, { status: 422 }),
-    )
+    r.post('/two-factor', async (ctx) => {
+      if (!(await ctx.auth.completeTwoFactor(await field(ctx, 'code')))) return json({ error: 'code' }, { status: 422 })
+      return redirect().to(ctx.auth.usedRecoveryCode ? '/security' : '/dashboard')
+    })
     r.post('/logout', async (ctx) => {
       await ctx.auth.logout()
       return redirect().to('/')
@@ -87,6 +87,7 @@ describe.skipIf(!DATABASE_URL)('auth over HTTP, against PostgreSQL', () => {
     const bus = t.app.resolve(EventBus)
     bus.on(LoginSucceeded, ({ userId }) => void events.push(`ok:${userId}`))
     bus.on(LoginFailed, ({ reason }) => void events.push(`failed:${reason}`))
+    bus.on(RecoveryCodeUsed, ({ remaining }) => void events.push(`recovery:${remaining}`))
   })
   afterAll(() => t?.drop())
 
@@ -189,9 +190,32 @@ describe.skipIf(!DATABASE_URL)('auth over HTTP, against PostgreSQL', () => {
     const done = await b.post('/two-factor', { code: totpCode(secret, t.clock.now()) })
     expect(done.headers.get('location')).toBe('/dashboard')
     expect((await b.get('/dashboard', 'application/json')).status).toBe(200)
+    expect(events.some((e) => e.startsWith('recovery:'))).toBe(false) // an app code is not a recovery code
     // a recovery code works once
     expect(await twoFactor.verify(grace, codes?.[0] as string)).toBe(true)
+    expect(events.at(-1)).toBe('recovery:7')
     expect(await twoFactor.verify(grace, codes?.[0] as string)).toBe(false)
+    expect(events.at(-1)).toBe('recovery:7')
+  })
+
+  test('two-factor: a recovery code finishes the login, in any case, and the app is told', async () => {
+    const lena = await makeUser({ email: 'lena@example.test', password: 'pw-lena', name: 'Lena' })
+    const twoFactor = t.app.resolve(TwoFactor)
+    const { secret } = await twoFactor.enable(lena, 'lena@example.test')
+    const [first, second] = (await twoFactor.confirm(lena, totpCode(secret, t.clock.now()))) as [string, string]
+    expect(first).toMatch(/^[a-z2-7]{4}-[a-z2-7]{4}-[a-z2-7]{4}-[a-z2-7]{4}$/)
+
+    const b = browser(t.call)
+    await b.post('/login', { email: 'lena@example.test', password: 'pw-lena' })
+    expect((await b.post('/two-factor', { code: 'not-a-code' })).status).toBe(422)
+    // typed in capitals, without its dashes
+    const done = await b.post('/two-factor', { code: ` ${first.replaceAll('-', '').toUpperCase()} ` })
+    expect(done.headers.get('location')).toBe('/security')
+    expect((await b.get('/dashboard', 'application/json')).status).toBe(200)
+    expect(events.slice(-2)).toEqual(['recovery:7', `ok:${lena.id}`])
+    expect(await twoFactor.remainingRecoveryCodes(lena)).toBe(7)
+    expect(await twoFactor.check(lena, first)).toBeNull()
+    expect(await twoFactor.check(lena, second)).toBe('recovery')
   })
 
   test('policies: 403 for another owner, 200 for the owner', async () => {

@@ -29,6 +29,8 @@ export class LoggedOut extends Event<{ userId: string | undefined; ip: string | 
 export class TwoFactorEnabled extends Event<{ userId: string }>('auth.two_factor_enabled') {}
 export class TwoFactorDisabled extends Event<{ userId: string }>('auth.two_factor_disabled') {}
 export class RecoveryCodesRegenerated extends Event<{ userId: string }>('auth.recovery_codes_regenerated') {}
+/** A recovery code was used up, to sign in or in `TwoFactor.verify()`: warn the user, and tell how many are left. */
+export class RecoveryCodeUsed extends Event<{ userId: string; remaining: number }>('auth.recovery_code_used') {}
 
 /** An API token was created (never carries the token itself). */
 export class TokenCreated extends Event<{ userId: string; tokenId: string; name: string; abilities: string[] }>(

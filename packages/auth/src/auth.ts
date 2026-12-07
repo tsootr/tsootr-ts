@@ -43,6 +43,11 @@ export class Auth {
   guard: 'web' | 'token' | undefined
   /** The API token, when the request used one. */
   token: AccessToken | undefined
+  /**
+   * True when `completeTwoFactor()` signed the user in with a recovery code, in this request: they have probably lost
+   * their phone, so send them to set up two-factor authentication again.
+   */
+  usedRecoveryCode = false
   loaded = false
 
   constructor(
@@ -170,7 +175,8 @@ export class Auth {
       await this.emit(LoginFailed, { reason: 'throttled', userId: id, ip: this.ip })
       throw new TooManyRequestsError(hit.retryAfter)
     }
-    if (!(await this.deps.twoFactor().verify(id, code))) {
+    const method = await this.deps.twoFactor().check(id, code)
+    if (!method) {
       this.ctx.log.warn('auth.two_factor_failed', { userId: id })
       await this.emit(LoginFailed, { reason: 'two_factor', userId: id, ip: this.ip })
       return false
@@ -180,6 +186,7 @@ export class Auth {
     this.ctx.session.forget(PENDING_KEY)
     if (!user) return false
     await this.login(user as AuthUser)
+    this.usedRecoveryCode = method === 'recovery'
     return true
   }
 

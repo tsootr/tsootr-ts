@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { type Clock, ConflictError, type EventBus } from '@tsootr/core'
 import { type Database, decrypt, encrypt, sql } from '@tsootr/database'
 import { idOf } from './config'
-import { RecoveryCodesRegenerated, TwoFactorDisabled, TwoFactorEnabled } from './events'
+import { RecoveryCodesRegenerated, RecoveryCodeUsed, TwoFactorDisabled, TwoFactorEnabled } from './events'
 import { base32Encode, otpauthUri, totpSecret, verifyTotp } from './totp'
 
 /** `config/auth.ts` → `twoFactor`. */
@@ -78,14 +78,26 @@ export class TwoFactor {
 
   /** A code from the app, or a recovery code (used up). False for anything else, or when 2FA is off. */
   async verify(user: object | string, code: string): Promise<boolean> {
+    return (await this.check(user, code)) !== null
+  }
+
+  /**
+   * Like `verify`, telling which kind of code matched: `'app'`, `'recovery'` (used up, `RecoveryCodeUsed` is
+   * emitted), or null. Digits are an app code; anything else is a recovery code, with case, spaces and dashes ignored.
+   */
+  async check(user: object | string, code: string): Promise<'app' | 'recovery' | null> {
     const id = typeof user === 'string' ? user : idOf(user)
     const row = await this.row(id)
-    if (!row?.confirmedAt) return false
-    if (/^\s*\d[\d\s]*$/.test(code)) return this.accept(id, row, code)
-    const used = await this.db().exec(sql`update tsootr_two_factor
+    if (!row?.confirmedAt) return null
+    if (/^\s*\d[\d\s]*$/.test(code)) return (await this.accept(id, row, code)) ? 'app' : null
+    // removed in the same statement that finds it, so two requests cannot both use one code
+    const used = await this.db().maybeOne<{ remaining: number }>(sql`update tsootr_two_factor
       set recovery_codes = recovery_codes - ${hashCode(code)}::text
-      where user_id = ${id} and recovery_codes ? ${hashCode(code)}::text`)
-    return used === 1
+      where user_id = ${id} and recovery_codes ? ${hashCode(code)}::text
+      returning jsonb_array_length(recovery_codes) as remaining`)
+    if (!used) return null
+    await this.events().emit(RecoveryCodeUsed, { userId: id, remaining: used.remaining })
+    return 'recovery'
   }
 
   /** New recovery codes (the old ones stop working); null when 2FA is off. */

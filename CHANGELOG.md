@@ -2,6 +2,13 @@
 
 Every `@tsootr/*` package and `create-tsootr` share one version.
 
+## 0.2.3
+
+- @tsootr/auth: an app can now react when someone signs in with a recovery code, which usually means they lost their
+  phone. `auth.usedRecoveryCode` is true after `completeTwoFactor()` accepted one, so the handler can send the user to
+  set up two-factor authentication again. Each recovery code used emits `RecoveryCodeUsed` with the number left, for
+  a warning mail. `TwoFactor.check()` is `verify()` that also says which kind of code matched.
+
 ## 0.2.2
 
 - Shutdown drains before it closes (RFC 0001 §3, §5). Providers get an optional `drain()` hook: stop taking work and
