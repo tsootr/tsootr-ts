@@ -137,6 +137,42 @@ describe('start / shutdown', () => {
     expect(log).toEqual(['slow start', 'slow end', 'second resolved'])
   })
 
+  test('every provider drains before any shuts down, even one it does not depend on', async () => {
+    class Db extends ServiceProvider {
+      shutdown() {
+        log.push('db closed')
+      }
+    }
+    class Web extends ServiceProvider {
+      async drain() {
+        await Bun.sleep(5)
+        log.push('web drained')
+      }
+      shutdown() {
+        log.push('web shut down')
+      }
+    }
+    // Web boots first and shuts down last, so without a drain phase the database would close under it
+    const app = await new Application().useProviders([Web, Db]).start()
+    await app.shutdown()
+    expect(log).toEqual(['web drained', 'db closed', 'web shut down'])
+  })
+
+  test('a failed drain is reported, and every provider still shuts down', async () => {
+    class A extends ServiceProvider {
+      drain() {
+        throw new Error('drain failed')
+      }
+      shutdown() {
+        log.push('a')
+      }
+    }
+    const app = await new Application().useProviders([A]).start()
+    const e = (await rejection(app.shutdown())) as AggregateError
+    expect(e.errors.map((x: Error) => x.message)).toEqual(['drain failed'])
+    expect(log).toEqual(['a'])
+  })
+
   test('the signal handlers stay installed until shutdown ends, then go', async () => {
     const before = process.listenerCount('SIGTERM')
     const app = await new Application().start({ signals: true })

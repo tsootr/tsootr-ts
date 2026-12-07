@@ -122,7 +122,7 @@ export class HttpProvider extends ServiceProvider {
     kernel.compile()
   }
 
-  async shutdown() {
+  async drain() {
     const timeout = this.app.config<string | number | undefined>('http.shutdownTimeout') ?? '10s'
     const { parseDuration } = await import('@tsootr/core')
     await this.app.resolve(HttpKernel).stop(parseDuration(timeout))

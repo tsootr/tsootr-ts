@@ -1,4 +1,4 @@
-import { Database } from '@tsootr/database'
+import { Database, sql } from '@tsootr/database'
 import { json, redirect, routes } from '@tsootr/http'
 import { Queue } from '@tsootr/queue'
 import { view } from '@tsootr/vue'
@@ -28,8 +28,10 @@ export default routes(
     r.get('/static', () => view(StaticPage))
     r.post('/redirect', () => redirect().to('/_conformance/static'))
 
-    r.get('/slow', async ({ request }) => {
+    r.get('/slow', async ({ request, get }) => {
       await Bun.sleep(Number(request.query('ms') ?? 1000))
+      // db=1: the database is used after the wait, so a drain that closes it first fails the request (RFC 0001 §3)
+      if (request.query('db') === '1') await get(Database).value(sql`select 1`)
       return { done: true }
     })
 

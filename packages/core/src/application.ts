@@ -236,7 +236,8 @@ export class Application extends Container {
   }
 
   protected async shutdownBooted(): Promise<unknown[]> {
-    const errors: unknown[] = []
+    const drained = await Promise.allSettled(this.booted.map(async (p) => p.drain?.()))
+    const errors: unknown[] = drained.flatMap((r) => (r.status === 'rejected' ? [r.reason] : []))
     for (const p of [...this.booted].reverse()) {
       try {
         await p.shutdown?.()

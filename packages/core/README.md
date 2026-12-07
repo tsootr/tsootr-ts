@@ -32,7 +32,7 @@ export const OrderStatus = states({ pending: ['paid', 'cancelled'], paid: ['ship
 | | |
 |---|---|
 | `Application` | `useProviders([...])`, `start()`, `shutdown()`, `resolve(X)`, `config(path)`, `handleSignals()` |
-| `ServiceProvider` | `register()`, `boot()`, `shutdown()`; `static dependsOn` orders them |
+| `ServiceProvider` | `register()`, `boot()`, `drain()` (stop taking work; all providers drain before any shuts down), `shutdown()`; `static dependsOn` orders them |
 | `@inject(...deps)`, `Container`, `token()` | Singleton, scoped (one per Context) and transient lifetimes; circular and scope errors name the whole chain |
 | `Context` | `ctx.get(X)`, `ctx.app`, `ctx.kind` (`http`, `job`, `command`…), `ctx.signal` |
 | `defineEnv`, `defineConfig` | The environment checked with `v` schemas, every problem listed at once; `v.secret()` values are redacted |

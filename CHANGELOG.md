@@ -2,6 +2,14 @@
 
 Every `@tsootr/*` package and `create-tsootr` share one version.
 
+## 0.2.2
+
+- Shutdown drains before it closes (RFC 0001 §3, §5). Providers get an optional `drain()` hook: stop taking work and
+  let what is running finish. Every booted provider drains, all at once, before any `shutdown()` runs. The HTTP server
+  and the queue workers now drain there, so a request or a job still running at SIGTERM can use the database, the
+  cache and the other connections. Before, the database could close under it (a 500).
+- A provider that takes work should stop it in `drain()`, not `shutdown()`; `shutdown()` only releases resources.
+
 ## 0.2.1
 
 - @tsootr/mail: the `alibaba` transport sends through Alibaba Cloud DirectMail's `SingleSendMail` API
@@ -16,6 +24,8 @@ Every `@tsootr/*` package and `create-tsootr` share one version.
 - @tsootr/mail: `attachments` in the send options (`send`, `queue`, `render`) add files for one send;
   `fileAttachment(path)` and `diskAttachment(disk, key)` read a file into an attachment. An attachment's type defaults
   to its extension's MIME type.
+- @tsootr/core: a SIGTERM or SIGINT sent again during shutdown joins the shutdown in progress instead of killing the
+  process (exit 143), and a `shutdown()` called during another waits for it.
 
 ## 0.2.0
 

@@ -117,7 +117,7 @@ export class QueueProvider extends ServiceProvider {
     }
   }
 
-  async shutdown() {
+  async drain() {
     await this.app.resolve(QueueRuntime).stop()
   }
 

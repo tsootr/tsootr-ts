@@ -1,6 +1,6 @@
 {
   "name": "create-tsootr",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Create a Tsootr Kit TS app: bun create tsootr <dir>.",
   "license": "MIT",
   "author": "Tsootr",

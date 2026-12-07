@@ -1,6 +1,6 @@
 {
   "name": "@tsootr/core",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "App, registry and @inject, providers, config and env, Context, events, logger, errors, i18n, Money, Clock.",
   "license": "MIT",
   "author": "Tsootr",

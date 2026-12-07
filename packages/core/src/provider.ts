@@ -37,7 +37,13 @@ export interface ProviderHooks {
   register?(): void
   /** Everything is registered and the dependencies have booted. */
   boot?(): void | Promise<void>
-  /** Reverse boot order, on SIGTERM/SIGINT or app.shutdown(). */
+  /**
+   * Stop taking work (a listener, a worker) and let what is running finish. Every booted provider drains, all at
+   * once, before any shutdown(): a request or a job may use providers its own provider does not depend on
+   * (RFC 0001 §3, §5).
+   */
+  drain?(): void | Promise<void>
+  /** Release resources, in reverse boot order, on SIGTERM/SIGINT or app.shutdown(). Runs after every drain(). */
   shutdown?(): void | Promise<void>
 }
 

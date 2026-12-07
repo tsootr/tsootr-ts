@@ -1,6 +1,6 @@
 {
   "name": "@tsootr/testing",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Test kit: testApp(), HTTP assertions, database isolation, fakes, time travel.",
   "license": "MIT",
   "author": "Tsootr",

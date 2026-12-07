@@ -1,6 +1,6 @@
 {
   "name": "@tsootr/cli",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "The kit CLI: RFC 0009 verbs, generators, dev supervisor.",
   "license": "MIT",
   "author": "Tsootr",
