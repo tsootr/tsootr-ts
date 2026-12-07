@@ -43,7 +43,8 @@ await db.many(sql`select * from invoices where total > ${min} and status = any($
 | `Database` | `one`, `many`, `maybeOne`, `value`, `transaction(fn, { isolation, retry })`, `advisoryLock(key, fn)`, `afterCommit` |
 | `Repository(table)` | `find`, `findOrFail`, `findBy`, `all`, `count`, `create`, `createMany`, `update`, `upsert`, `delete` (soft when the table has `softDeletes()`), `lockForUpdate`, `paginate`, `transition(id, column, machine, to, fn?)` |
 | `Query` | `where`, `orWhere`, `whereSql`, `orderBy`, `limit`, `offset`, `lockForUpdate({ skipLocked })`, `all`, `first`, `count`, `paginate` |
-| Operators | `eq`, `ne`, `lt`, `lte`, `gt`, `gte`, `between`, `inList`, `notIn`, `like`, `ilike`, `isNull`, `notNull`, `not` |
+| Operators | `eq`, `ne`, `lt`, `lte`, `gt`, `gte`, `between`, `inList`, `notInList`, `like`, `notLike` (`{ ignoreCase }`), `isNull`, `isNotNull`, `not` |
+| Groups | `where((q) => q.where(…).orWhere(…))`: conditions in parentheses, in `where()` or `orWhere()` |
 | `preload`, `belongsTo`, `hasMany` | Relations in one query each, no N+1 |
 | `factory`, `seeder` | Test data and seeds: `Factory.create(overrides)`, `createMany(n)` |
 | Errors | `UniqueViolationError`, `SerializationError` (retried by `transaction`), `RowCountError`, `QueryError` |

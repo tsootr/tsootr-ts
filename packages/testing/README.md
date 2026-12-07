@@ -56,7 +56,7 @@ Assertions:
 | `t.actingAs(user)` | Every request of the test is signed in through the session (@tsootr/auth) |
 | `t.auth.user()`, `t.auth.check()` | Who is signed in after the last request |
 | `t.createToken(user, { abilities })` | An API token, for `.withToken(plainText)` |
-| `t.db.count(table, where)`, `t.db.find(table, id)` | `where` uses camelCase keys, and values or operators (`lte()`, `notNull()`) |
+| `t.db.count(table, where)`, `t.db.find(table, id)` | `where` uses camelCase keys, and values or operators (`lte()`, `isNotNull()`) |
 | `t.assertDatabaseHas`, `t.assertDatabaseMissing` | |
 | `t.runSchedule()` | Runs what the schedule has due at `t.clock`'s time (@tsootr/queue) |
 | `t.runJob(job, payload)` | Runs a job now, as a worker would: payload checked against its schema, errors thrown (@tsootr/queue) |

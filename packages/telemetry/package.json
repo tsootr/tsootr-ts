@@ -1,6 +1,6 @@
 {
   "name": "@tsootr/telemetry",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": "OpenTelemetry traces, metrics and logs (OTLP/HTTP) for every kernel.",
   "license": "MIT",
   "author": "Tsootr",

@@ -1,6 +1,6 @@
 import { inject, NotFoundError, type StateMachine, TsootrError } from '@tsootr/core'
 import { Database, type Queryable, type Transaction } from './database'
-import { Query, setClause, type Where, whereSql } from './query'
+import { Query, setClause, type Where, type WhereGroup, whereSql } from './query'
 import { sql } from './sql'
 import type { NewRow, Row, Table } from './table'
 import { writeValue } from './write'
@@ -12,7 +12,7 @@ const singular = (name: string) =>
 export interface RepositoryApi<T extends Table> {
   readonly table: T
   readonly db: Database
-  where(where: Where<T>): Query<T>
+  where(where: Where<T> | WhereGroup<T>): Query<T>
   query(): Query<T>
   withTrashed(): Query<T>
   onlyTrashed(): Query<T>
@@ -99,7 +99,7 @@ export function Repository<T extends Table>(table: T) {
     query(): Query<T> {
       return new Query(table, () => this.exec)
     }
-    where(where: Where<T>): Query<T> {
+    where(where: Where<T> | WhereGroup<T>): Query<T> {
       return this.query().where(where)
     }
     withTrashed(): Query<T> {

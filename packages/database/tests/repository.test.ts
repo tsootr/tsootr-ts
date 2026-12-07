@@ -11,12 +11,15 @@ import {
   gte,
   hasMany,
   id,
-  ilike,
   inList,
   integer,
+  isNotNull,
+  isNull,
   jsonb,
+  like,
   not,
-  notNull,
+  notInList,
+  notLike,
   preload,
   Repository,
   type Row,
@@ -70,7 +73,7 @@ class TodoRepository extends Repository(todos) {
     return this.where({
       operatorId,
       ...(filter === 'open' && { completedAt: null }),
-      ...(filter === 'done' && { completedAt: notNull() }),
+      ...(filter === 'done' && { completedAt: isNotNull() }),
     })
       .orderBy('completedAt', 'asc', { nulls: 'first' })
       .orderBy('dueOn', 'asc', { nulls: 'last' })
@@ -139,12 +142,20 @@ describeDb('repositories and the query builder (real PostgreSQL)', () => {
     expect((await ops.verified()).map((o) => o.companyName)).toEqual(['Baobab Drive', 'Zebu Trails'])
   })
 
-  test('operators: inList, not, gte, ilike, between, orWhere, select (typed narrowing)', async () => {
+  test('operators: inList, notInList, not, gte, like, notLike, isNull, between, orWhere, select', async () => {
     const ops = repo(OperatorRepository)
     expect(await ops.where({ verificationStatus: inList(['verified', 'suspended']) }).count()).toBe(2)
+    expect(await ops.where({ verificationStatus: notInList(['verified']) }).count()).toBe(1)
     expect(await ops.where({ verificationStatus: not(inList(['verified'])) }).count()).toBe(1)
+    expect(await ops.where({ verificationStatus: notInList([]) }).count()).toBe(3) // empty list excludes nothing
     expect(await ops.where({ maxSeats: gte(5) }).count()).toBe(1)
-    expect(await ops.where({ companyName: ilike('%tours%') }).count()).toBe(1)
+    expect(await ops.where({ companyName: like('%tours%') }).count()).toBe(0) // case-sensitive
+    expect(await ops.where({ companyName: like('%Tours%') }).count()).toBe(1)
+    expect(await ops.where({ companyName: like('%tours%', { ignoreCase: true }) }).count()).toBe(1)
+    expect(await ops.where({ companyName: notLike('%Tours%') }).count()).toBe(2)
+    expect(await ops.where({ companyName: notLike('%TOURS%', { ignoreCase: true }) }).count()).toBe(2)
+    expect(await ops.where({ meta: isNull() }).count()).toBe(2)
+    expect(await ops.where({ meta: isNotNull() }).count()).toBe(1) // Ravinala Tours
     expect(await ops.where({ maxSeats: between(4, 6) }).count()).toBe(2)
     expect(await ops.where({ maxSeats: 7 }).orWhere({ companyName: 'Ravinala Tours' }).count()).toBe(2)
     expect(await ops.where({ verificationStatus: inList([]) }).count()).toBe(0) // empty list matches nothing
@@ -166,6 +177,39 @@ describeDb('repositories and the query builder (real PostgreSQL)', () => {
     expect(updated.updatedAt.getTime()).toBeGreaterThan(op.updatedAt.getTime())
     expect(await ops.where({ maxSeats: 4 }).update({ nightDriving: true })).toBe(2)
     await expect(ops.update(Bun.randomUUIDv7(), { maxSeats: 1 })).rejects.toBeInstanceOf(NotFoundError)
+  })
+
+  test('grouped conditions: a function makes one group in parentheses, in where() and orWhere()', async () => {
+    const ops = repo(OperatorRepository)
+    // 4 seats AND (named Zebu… OR named …Tours): Zebu Trails and Ravinala Tours, not Baobab Drive (7 seats)
+    const grouped = ops
+      .where({ maxSeats: 4 })
+      .where((q) => q.where({ companyName: like('Zebu%') }).orWhere({ companyName: like('%Tours') }))
+    expect(await grouped.count()).toBe(2)
+    expect(grouped.toSql().compile().text).toContain(
+      'where "operators"."max_seats" = $1 and ((("operators"."company_name" like $2) or ("operators"."company_name" like $3)))',
+    )
+    // 7 seats OR (4 seats AND named Zebu…)
+    const either = ops
+      .where({ maxSeats: 7 })
+      .orWhere((q) => q.where({ maxSeats: 4 }).where({ companyName: like('Zebu%') }))
+    expect((await either.orderBy('companyName').all()).map((o) => o.companyName)).toEqual([
+      'Baobab Drive',
+      'Zebu Trails',
+    ])
+    // a group without conditions changes nothing
+    expect(await ops.where((q) => q).count()).toBe(await ops.count())
+    // a function that returns nothing is refused, naming the fix
+    expect(() => ops.where((() => {}) as never)).toThrow(/must return the query it is given/)
+  })
+
+  test('soft deletes: orWhere() does not bring deleted rows back', async () => {
+    const ops = repo(OperatorRepository)
+    const gone = await ops.create({ companyName: 'Gone Away', email: 'gone@x.test', maxSeats: 9 })
+    await ops.delete(gone.id)
+    expect(await ops.where({ maxSeats: 7 }).orWhere({ maxSeats: 9 }).count()).toBe(1)
+    expect(await ops.onlyTrashed().where({ maxSeats: 7 }).orWhere({ maxSeats: 9 }).count()).toBe(1)
+    await ops.forceDelete(gone.id)
   })
 
   test('soft deletes: hidden by default, withTrashed / onlyTrashed, restore, forceDelete', async () => {

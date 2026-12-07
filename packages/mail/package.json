@@ -1,6 +1,6 @@
 {
   "name": "@tsootr/mail",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": "Mailer and messages; HTTP API and SMTP transports; previews.",
   "license": "MIT",
   "author": "Tsootr",

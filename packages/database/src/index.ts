@@ -74,9 +74,26 @@ export {
   moduleMigrations,
   parseMigration,
 } from './migrator'
-export { between, eq, gt, gte, ilike, inList, isNull, like, lt, lte, ne, not, notIn, notNull, Op } from './operators'
+export {
+  between,
+  eq,
+  gt,
+  gte,
+  inList,
+  isNotNull,
+  isNull,
+  type LikeOptions,
+  like,
+  lt,
+  lte,
+  ne,
+  not,
+  notInList,
+  notLike,
+  Op,
+} from './operators'
 export { DatabaseProvider, describeTables } from './provider'
-export { type Page, Query, type Where } from './query'
+export { type Page, Query, type Where, type WhereGroup } from './query'
 export { belongsTo, hasMany, preload } from './relations'
 export { Repository, type RepositoryApi } from './repository'
 export { JsonParam, quote, Raw, SqlFragment, type SqlIdentifier, sql } from './sql'

@@ -2,6 +2,24 @@
 
 Every `@tsootr/*` package and `create-tsootr` share one version.
 
+## 0.3.0
+
+Breaking: some query operators are renamed, so that every negation starts with `not` and names say what they do in
+any database. The old names are gone:
+
+| 0.2 | 0.3 |
+|---|---|
+| `notIn([…])` | `notInList([…])` |
+| `notNull()` | `isNotNull()` |
+| `ilike(pattern)` | `like(pattern, { ignoreCase: true })` |
+
+- @tsootr/database: `notLike(pattern, { ignoreCase })`, the opposite of `like()`.
+- @tsootr/database: grouped conditions. `where()` and `orWhere()` also take a function, which gets an empty query and
+  returns it with conditions; they are kept together in parentheses:
+  `where({ customerId }).where((q) => q.where({ status: 'overdue' }).orWhere({ status: 'sent' }))`.
+- @tsootr/database: fix: `orWhere()` on a table with `softDeletes()` could return deleted rows, because the
+  soft-delete condition only applied to the conditions before it. It now applies to the whole query.
+
 ## 0.2.3
 
 - @tsootr/auth: an app can now react when someone signs in with a recovery code, which usually means they lost their

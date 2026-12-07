@@ -11,6 +11,12 @@ export type Where<T extends Table> = {
   [K in keyof Row<T>]?: Row<T>[K] | Op<NonNullable<Row<T>[K]>> | (null extends Row<T>[K] ? null : never) | undefined
 }
 
+/**
+ * A group of conditions, kept together in parentheses: the function gets an empty query on the same table and returns
+ * it with conditions, `(q) => q.where({ status: 'overdue' }).orWhere({ status: 'sent' })`.
+ */
+export type WhereGroup<T extends Table> = (q: Query<T>) => Query<T>
+
 type Order = { key: string; dir: 'asc' | 'desc'; nulls?: 'first' | 'last' } | { sql: SqlFragment<unknown> }
 type Trashed = 'without' | 'with' | 'only'
 
@@ -59,15 +65,30 @@ export class Query<T extends Table, R = Row<T>> {
     return new Query<T, R2>(this.table, this.source, { ...this.state, ...patch })
   }
 
-  where(where: Where<T>): Query<T, R> {
-    const s = whereSql(this.table, where)
+  /** These conditions too (AND): an object, or a function for a group in parentheses (see `WhereGroup`). */
+  where(where: Where<T> | WhereGroup<T>): Query<T, R> {
+    const s = this.condition(where)
     return s ? this.with({ ands: [...this.state.ands, s] }) : this
   }
 
-  /** `(previous conditions) OR (these)`. */
-  orWhere(where: Where<T>): Query<T, R> {
-    const s = whereSql(this.table, where)
+  /** `(previous conditions) OR (these)`: an object, or a function for a group (see `WhereGroup`). */
+  orWhere(where: Where<T> | WhereGroup<T>): Query<T, R> {
+    const s = this.condition(where)
     return s ? this.with({ ors: [...this.state.ors, [s]] }) : this
+  }
+
+  private condition(where: Where<T> | WhereGroup<T>): SqlFragment<unknown> | null {
+    if (typeof where !== 'function') return whereSql(this.table, where)
+    const group = where(new Query<T>(this.table, this.source))
+    if (!(group instanceof Query)) {
+      throw new TsootrError(
+        'db.where_group',
+        'A where() or orWhere() function must return the query it is given: (q) => q.where({ … })',
+      )
+    }
+    // the group's own conditions only: the soft-delete scope is added once, around the whole query
+    const c = group.userConditions()
+    return c ? sql`(${c})` : null
   }
 
   /** A raw condition when no operator fits: `.whereSql(sql\`${t.c.title} % ${q}\`)`. */
@@ -124,20 +145,25 @@ export class Query<T extends Table, R = Row<T>> {
     return this.with({ trashed: 'only' })
   }
 
-  /** The WHERE clause (with the soft-delete scope). */
-  protected conditions(): SqlFragment<unknown> | null {
-    const ands = [...this.state.ands]
-    if (this.table.softDeletes && this.state.trashed !== 'with') {
-      const deleted = (this.table.c as Record<string, unknown>).deletedAt
-      ands.push(this.state.trashed === 'only' ? sql`${deleted} is not null` : sql`${deleted} is null`)
-    }
+  /** The conditions given with `where()`, `orWhere()` and `whereSql()`, without the soft-delete scope. */
+  protected userConditions(): SqlFragment<unknown> | null {
+    const { ands, ors } = this.state
     const base = ands.length ? sql.join(ands, sql` and `) : null
-    if (!this.state.ors.length) return base
-    const groups = [...(base ? [base] : []), ...this.state.ors.map((g) => sql.join(g, sql` and `))]
+    if (!ors.length) return base
+    const groups = [...(base ? [base] : []), ...ors.map((g) => sql.join(g, sql` and `))]
     return sql`(${sql.join(
       groups.map((g) => sql`(${g})`),
       sql` or `,
     )})`
+  }
+
+  /** The WHERE clause: the conditions, and the soft-delete scope around all of them (an `orWhere()` included). */
+  protected conditions(): SqlFragment<unknown> | null {
+    const user = this.userConditions()
+    if (!this.table.softDeletes || this.state.trashed === 'with') return user
+    const deleted = (this.table.c as Record<string, unknown>).deletedAt
+    const scope = this.state.trashed === 'only' ? sql`${deleted} is not null` : sql`${deleted} is null`
+    return user ? sql`${user} and ${scope}` : scope
   }
 
   protected whereClause(): SqlFragment<unknown> {
