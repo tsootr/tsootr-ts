@@ -32,16 +32,28 @@ await ctx.auth.authorize(InvoicePolicy, 'pay', invoice) // 401 for guests, 403 o
 
 | | |
 |---|---|
-| `ctx.auth` | `user()` (401 for guests), `userOrNull()`, `check()`, `id`, `guard` (`web` or `token`), `can` / `cannot` / `authorize`, `tokenCan(ability)` |
+| `ctx.auth` | `user()` (401 for guests), `userOrNull()`, `check()`, `id`, `kind`, `guard` (`web` or `token`), `can` / `cannot` / `authorize`, `tokenCan(ability)` |
 | `attempt(email, password)` | Throttled per email + IP (429). Takes the same time whether or not the email exists, and rehashes the password when the hashing parameters change. Starts the login: if the user has two-factor on, `twoFactorPending` is true and `completeTwoFactor(code)` finishes it, with an app code or a recovery code (`usedRecoveryCode` then tells which) |
 | `attemptOtp(phone, code)` | Phone sign-in, throttled the same way; two-factor still applies. Null for a wrong code or a phone no user has. For sign-up: `ctx.get(Otp).verify(phone, code)`, create the user, then `login(user)` |
 | `login(user)`, `logout()` | New session id (no fixation) and a new CSRF token |
 | `Otp` | `send(phone, { purpose?, channel?, locale? })`, `verify(phone, code, purpose?)`, `prune()`, `useSender(fn)` |
 | `Tokens` | `create(user, { name, abilities?, expiresIn? })` returns the plain text once; `verify`, `list`, `revoke`, `revokeAll`. Tokens look like `<id>.<secret>`; only a SHA-256 of the secret is stored |
 | `TwoFactor` | `enable(user, account)` → `{ secret, uri }` (show the URI as a QR code); `confirm(user, code)` → recovery codes (`abcd-efgh-2345-wxyz`, each works once); `verify`, `check` (`'app'`, `'recovery'` or null), `remainingRecoveryCodes`, `regenerateRecoveryCodes`, `disable` |
-| Middleware | `authenticate()` (in the web and api groups), `auth(guard?)`, `guest()`, `ability('invoices:read')`, `can('admin.access')` |
+| Middleware | `authenticate()` (in the web and api groups), `users(kind)`, `auth(guard?)`, `guest()`, `ability('invoices:read')`, `can('admin.access')` |
 | `Policy`, `Gate` | A policy is an `@inject()` class with methods `(user, resource) => boolean` and an optional `before(user)`. A gate is a named check: `app.resolve(Gate).define('admin.access', (user) => …)` |
 | Events | `LoginAttempting` (throw to refuse), `LoginSucceeded`, `LoginFailed` (`credentials`, `otp`, `two_factor`, `throttled`), `LoggedOut`, `OtpSent`, `TokenCreated`, `TokenRevoked`, `TwoFactorEnabled`, `TwoFactorDisabled`, `RecoveryCodesRegenerated`, `RecoveryCodeUsed` (`remaining`) |
+
+**Several kinds of users** (customers, tour operators, staff…), each in its own table:
+- **Config:** `users` lists the kinds: `{ customer: { repository }, operator: { repository, home, loginRoute, fields } }`.
+  One repository is one kind, named `user`. `web` and `token` can't be kind names: they name guards.
+- **Types:** `declare module '@tsootr/core' { interface AuthUsers { customer: Customer; operator: Operator } }`.
+  `ctx.user` is then any of them, and `ctx.auth.user('operator')` is an `Operator`, or a 401.
+- **Routes:** `users('operator')` on a route group, such as a subdomain's, makes its requests about operators: sign-in,
+  `auth()`, `guest()`, `user()`. Each kind has its own session key, so one session can hold a customer and an
+  operator without either seeing the other's pages.
+- **Tokens and two-factor:** rows carry `user_kind`. Choose the kind with `ctx.get(Tokens).for('operator')` and
+  `TwoFactor.for(kind)`. A token is refused on another kind's `users()` group; on a route without `users()`, its
+  kind is the token's.
 
 **One-time codes:**
 - **Storage:** codes are stored only as an HMAC under the app key, bound to their purpose and phone, so a leaked table reveals nothing.
@@ -55,4 +67,5 @@ await ctx.auth.authorize(InvoicePolicy, 'pay', invoice) // 401 for guests, 403 o
 
 **Commands:** `make:policy <module> <Name>`, and `auth:prune-otp` (run it daily).
 
-**Migration:** `00000000_000004_tsootr_auth` (module `auth`) creates `tsootr_access_tokens`, `tsootr_two_factor` and `tsootr_otp_codes`.
+**Migrations** (module `auth`): `00000000_000004_tsootr_auth` creates `tsootr_access_tokens`, `tsootr_two_factor` and
+`tsootr_otp_codes`; `00000000_000006_tsootr_auth_kinds` adds `user_kind` to the first two.

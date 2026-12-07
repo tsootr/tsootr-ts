@@ -3,7 +3,6 @@ import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import {
   type Application,
-  type AuthUser,
   Cache,
   Clock,
   createContext,
@@ -16,6 +15,7 @@ import {
   RateLimiter,
   type Resolved,
   SessionStore,
+  type SignedInUser,
   type Token,
 } from '@tsootr/core'
 import { runInContext, setTestContext } from '@tsootr/core/internal'
@@ -32,7 +32,7 @@ import {
   type QueueModule,
   type ScheduleRun,
 } from './peers'
-import { CookieJar, type Handler, PendingRequest, readSession, SESSION_KEY, testSession } from './request'
+import { CookieJar, type Handler, PendingRequest, readSession, SESSION_KEY, sessionKey, testSession } from './request'
 
 export type TestAppOptions = {
   /** Build the app. Default: `createApp()` from the nearest `main.ts` above the current folder (RFC 0002). */
@@ -68,14 +68,20 @@ export type TestApp = {
   delete(path: string): PendingRequest
   /** Run something before each request of this test. */
   beforeRequest(hook: (r: PendingRequest) => void | Promise<void>): void
-  /** The requests of this test run signed in as `user`, through the session (needs @tsootr/auth). */
-  actingAs(user: { id: unknown }): void
-  /** Who the session says is signed in after the last request (needs @tsootr/auth). */
-  readonly auth: { check(): boolean; user(): AuthUser | null }
-  /** An API token for `user` (needs @tsootr/auth): `t.get('/api/x').withToken(plainText)`. */
+  /**
+   * The requests of this test run signed in as `user`, through the session (needs @tsootr/auth). With several kinds
+   * of users, say which: `actingAs(operator, { kind: 'operator' })`.
+   */
+  actingAs(user: { id: unknown }, options?: { kind?: string }): void
+  /**
+   * Who the session says is signed in after the last request (needs @tsootr/auth). With several kinds of users, pass
+   * the kind; without it, the user when only one kind is signed in.
+   */
+  readonly auth: { check(kind?: string): boolean; user(kind?: string): SignedInUser | null }
+  /** An API token for `user` (needs @tsootr/auth): `t.get('/api/x').withToken(plainText)`. `kind` with several kinds. */
   createToken(
-    user: AuthUser,
-    options?: { abilities?: string[]; name?: string; expiresIn?: string | number },
+    user: object,
+    options?: { abilities?: string[]; name?: string; expiresIn?: string | number; kind?: string },
   ): Promise<{ plainText: string }>
   readonly db: {
     /** Rows of `table` matching `where` (camelCase keys for snake_case columns; values or operators like `lte()`). */
@@ -115,10 +121,16 @@ export function testApp<const F extends readonly (keyof TestFakes)[] = []>(
   let handle: Handler | undefined
   let pin: { release(): Promise<void> } | undefined
   let clock = new FakeClock()
-  let signedIn: AuthUser | null = null
+  /** Who is signed in, by kind of user. */
+  let signedIn = new Map<string, SignedInUser>()
   const jar = new CookieJar()
   const before: ((r: PendingRequest) => void | Promise<void>)[] = []
   const fakes: Partial<TestFakes> = {}
+
+  const signedInAs = (kind?: string): SignedInUser | null => {
+    if (kind !== undefined) return signedIn.get(kind) ?? null
+    return signedIn.size === 1 ? ([...signedIn.values()][0] ?? null) : null
+  }
 
   const need = (): Application => {
     if (!app)
@@ -130,13 +142,16 @@ export function testApp<const F extends readonly (keyof TestFakes)[] = []>(
   const after = [
     async () => {
       const a = need()
-      const id = (await readSession(a, jar))?.[SESSION_KEY]
-      if (id === undefined || id === null) {
-        signedIn = null
-        return
+      const data = (await readSession(a, jar)) ?? {}
+      signedIn = new Map()
+      for (const [key, id] of Object.entries(data)) {
+        if (key !== SESSION_KEY && !key.startsWith(`${SESSION_KEY}:`)) continue
+        if (id === undefined || id === null) continue
+        const kind = key === SESSION_KEY ? undefined : key.slice(SESSION_KEY.length + 1)
+        const { userSource } = await peer<AuthModule>('@tsootr/auth')
+        const user = (await (await userSource(a, kind)).find(id)) as SignedInUser | null
+        if (user) signedIn.set(kind ?? 'user', user)
       }
-      const { userSource } = await peer<AuthModule>('@tsootr/auth')
-      signedIn = ((await (await userSource(a)).find(id)) as AuthUser | null) ?? null
     },
   ]
 
@@ -159,7 +174,7 @@ export function testApp<const F extends readonly (keyof TestFakes)[] = []>(
     const a = need()
     jar.clear()
     before.length = 0
-    signedIn = null
+    signedIn = new Map()
     clock = new FakeClock(a.config<string | undefined>('app.timezone') ?? 'UTC')
     a.swap(Clock, clock)
     // in-memory stores start empty in each test; Postgres ones are reset with the database, Redis ones left alone
@@ -226,18 +241,19 @@ export function testApp<const F extends readonly (keyof TestFakes)[] = []>(
     beforeRequest: (hook) => {
       before.push(hook)
     },
-    actingAs: (user) => {
+    actingAs: (user, { kind } = {}) => {
       before.push(async () => {
-        await (await testSession(need(), jar)).write({ [SESSION_KEY]: String(user.id) })
+        await (await testSession(need(), jar)).write({ [sessionKey(kind)]: String(user.id) })
       })
     },
     auth: {
-      check: () => signedIn !== null,
-      user: () => signedIn,
+      check: (kind) => signedInAs(kind) !== null,
+      user: (kind) => signedInAs(kind),
     },
-    async createToken(user, { name = 'test', abilities, expiresIn } = {}) {
+    async createToken(user, { name = 'test', abilities, expiresIn, kind } = {}) {
       const { Tokens } = await peer<AuthModule>('@tsootr/auth')
-      const tokens: InstanceType<AuthModule['Tokens']> = need().resolve(Tokens)
+      const all: InstanceType<AuthModule['Tokens']> = need().resolve(Tokens)
+      const tokens = kind === undefined ? all : all.for(kind)
       const { plainText } = await tokens.create(user, { name, abilities, expiresIn })
       return { plainText }
     },

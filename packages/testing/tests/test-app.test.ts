@@ -1,10 +1,17 @@
 import { describe, expect, test } from 'bun:test'
+import { sessionKey as authSessionKey } from '@tsootr/auth'
 import { lte } from '@tsootr/database'
 import { testApp } from '../src'
+import { sessionKey } from '../src/request'
 import { digest, indexNote, NoteCreated, NoteFactory, noteCreatedMail, UserRepository } from './fixture/modules/notes'
 import { DATABASE_URL, throwawayApp } from './support'
 
 const create = DATABASE_URL ? await throwawayApp() : undefined
+
+test('actingAs() writes the session key @tsootr/auth reads, for every kind of user', () => {
+  for (const kind of ['user', 'operator', 'staff']) expect(sessionKey(kind)).toBe(authSessionKey(kind))
+  expect(sessionKey()).toBe(authSessionKey('user'))
+})
 
 describe.skipIf(!DATABASE_URL)('testApp()', () => {
   const t = testApp({ create, fakes: ['events', 'queue', 'mail'] })

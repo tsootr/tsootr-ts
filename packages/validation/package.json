@@ -1,6 +1,6 @@
 {
   "name": "@tsootr/validation",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Schemas and validators: Standard Schema, JSON Schema export.",
   "license": "MIT",
   "author": "Tsootr",

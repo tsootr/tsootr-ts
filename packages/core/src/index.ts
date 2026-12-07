@@ -43,6 +43,7 @@ export { Container, type Factory } from './container'
 export { type Context, type ContextKind, createContext } from './context'
 export {
   type AuthUser,
+  type AuthUsers,
   Cache,
   Lock,
   type LockHandle,
@@ -60,6 +61,7 @@ export {
   type RateLimitResult,
   type SessionData,
   SessionStore,
+  type SignedInUser,
 } from './contracts'
 export { type Duration, parseDuration } from './duration'
 export { Encrypter, hmac, parseKeys, safeEqual } from './encrypter'

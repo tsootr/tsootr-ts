@@ -121,7 +121,7 @@ export class PendingRequest implements PromiseLike<TestResponse> {
   private body?: BodyInit
   private readonly assertions: Assertion[] = []
   private result?: Promise<TestResponse>
-  private signIn?: { id: unknown }
+  private signIn?: { user: { id: unknown }; kind?: string }
   /** Form posts carry the session's CSRF token in `_token`, as a rendered form does. */
   private formCsrf = false
   /** JSON writes carry it in `X-CSRF-Token`, as a front-end form helper does. */
@@ -141,9 +141,12 @@ export class PendingRequest implements PromiseLike<TestResponse> {
     for (const [k, v] of Object.entries(headers)) this.hdrs.set(k, v)
     return this
   }
-  /** Send this request signed in as `user`, through the session (needs @tsootr/auth). */
-  actingAs(user: { id: unknown }): this {
-    this.signIn = user
+  /**
+   * Send this request signed in as `user`, through the session (needs @tsootr/auth). With several kinds of users,
+   * say which: `actingAs(operator, { kind: 'operator' })`.
+   */
+  actingAs(user: { id: unknown }, options: { kind?: string } = {}): this {
+    this.signIn = { user, kind: options.kind }
     return this
   }
   /** `Authorization: Bearer <token>`. */
@@ -305,7 +308,9 @@ export class PendingRequest implements PromiseLike<TestResponse> {
   private async run(): Promise<TestResponse> {
     const { app, jar } = this.ctx
     for (const hook of this.ctx.before) await hook(this)
-    if (this.signIn) await (await testSession(app, jar)).write({ [SESSION_KEY]: String(this.signIn.id) })
+    if (this.signIn) {
+      await (await testSession(app, jar)).write({ [sessionKey(this.signIn.kind)]: String(this.signIn.user.id) })
+    }
     const url = new URL(typeof this.path === 'function' ? await this.path() : this.path, `http://${this.ctx.host}`)
     const writes = !['GET', 'HEAD'].includes(this.method)
     if (this.formCsrf) {
@@ -348,3 +353,6 @@ export class PendingRequest implements PromiseLike<TestResponse> {
 
 /** @tsootr/auth's session key, repeated here so the request helpers need no auth import. */
 export const SESSION_KEY = 'auth.id'
+/** The session key of a kind of user (`sessionKey()` of @tsootr/auth): `auth.id`, or `auth.id:<kind>`. */
+export const sessionKey = (kind?: string): string =>
+  kind === undefined || kind === 'user' ? SESSION_KEY : `${SESSION_KEY}:${kind}`

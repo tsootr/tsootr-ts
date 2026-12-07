@@ -2,6 +2,25 @@
 
 Every `@tsootr/*` package and `create-tsootr` share one version.
 
+## 0.4.0
+
+Several kinds of users, each in its own table: customers, tour operators and staff of a travel site, for example, on
+their own subdomains and on the API. Apps with one kind of user change nothing.
+
+- @tsootr/auth: `users` in config/auth.ts takes a map of kinds: `{ customer: { repository }, operator: { repository,
+  home, loginRoute, fields } }`. One repository is still one kind, named `user`.
+- @tsootr/auth: the `users(kind)` middleware makes a route group about one kind: sign-in, `auth()`, `guest()` and
+  `ctx.auth.user()` work on that kind, and only its tokens are accepted. `ctx.auth.kind` tells which kind.
+- @tsootr/core: `interface AuthUsers` types each kind (`ctx.auth.user('operator')` is an `Operator`), and
+  `SignedInUser` is any of them (`ctx.user`).
+- @tsootr/auth: `Tokens.for(kind)` and `TwoFactor.for(kind)`. Required when several kinds are configured.
+  Migration `00000000_000006_tsootr_auth_kinds` adds `user_kind` to the token and two-factor tables; existing rows
+  belong to `user`. Run `db:migrate`.
+- @tsootr/auth: auth events carry `kind`. An event-payload assertion that compares the payload exactly (`toEqual`)
+  needs it added.
+- @tsootr/auth: `Tokens.create`, `list` and `revokeAll` accept any user row (only its `id` is read).
+- @tsootr/testing: `actingAs(user, { kind })`, `createToken(user, { kind })`, and `t.auth.user(kind)`.
+
 ## 0.3.0
 
 Breaking: some query operators are renamed, so that every negation starts with `not` and names say what they do in

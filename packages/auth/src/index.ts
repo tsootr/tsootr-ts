@@ -9,8 +9,8 @@
  */
 import './types'
 
-export { Auth, type AuthDeps, PENDING_KEY, SESSION_KEY } from './auth'
-export type { AuthConfig, UserSource } from './config'
+export { Auth, type AuthDeps, type KindName, PENDING_KEY, SESSION_KEY, sessionKey, type UserOf } from './auth'
+export type { AuthConfig, KindConfig, UserFields, UserSource, UsersRepository } from './config'
 export {
   LoggedOut,
   LoginAttempting,
@@ -25,7 +25,7 @@ export {
   TwoFactorEnabled,
 } from './events'
 export { Hash } from './hash'
-export { ability, auth, authenticate, can, guest } from './middleware'
+export { ability, auth, authenticate, can, guest, users } from './middleware'
 export { Otp, type OtpConfig, type OtpMessage, type OtpSender } from './otp'
 export { type Abilities, type AbilityArgs, Gate, Policy } from './policy'
 export { AuthProvider, MakePolicyCommand, PruneOtpCommand, userSource } from './provider'

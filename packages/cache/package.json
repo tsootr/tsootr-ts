@@ -1,6 +1,6 @@
 {
   "name": "@tsootr/cache",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Cache, locks and rate limits: Postgres driver by default, Redis driver optional.",
   "license": "MIT",
   "author": "Tsootr",

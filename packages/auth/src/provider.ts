@@ -17,7 +17,7 @@ import {
 } from '@tsootr/core'
 import { addMigrations, Database } from '@tsootr/database'
 import { API_MIDDLEWARE, type MiddlewareFn, WEB_MIDDLEWARE } from '@tsootr/http'
-import { type AuthConfig, isClass, type UserSource } from './config'
+import { type AuthConfig, isClass, KindScope, kindsOf, type UserSource, unknownKind } from './config'
 import { Hash } from './hash'
 import { AUTH_DEPS, authenticate } from './middleware'
 import { Otp } from './otp'
@@ -27,16 +27,23 @@ import { TwoFactor } from './two-factor'
 
 const AUTHENTICATE = token<MiddlewareFn>('tsootr.auth.authenticate')
 
-/** The users repository of `config/auth.ts` (`users`: a class, or a function importing it lazily). */
-export async function userSource(app: Application): Promise<UserSource> {
-  const users = app.config<AuthConfig | undefined>('auth')?.users
-  if (!users) throw new TsootrError('auth.no_users', 'config/auth.ts must set `users` (your users repository)')
+/**
+ * The users repository of a kind of user in `config/auth.ts` (a class, or a function importing it lazily). The kind
+ * may be left out when there is only one.
+ */
+export async function userSource(app: Application, kind?: string): Promise<UserSource> {
+  const config = app.config<AuthConfig | undefined>('auth')
+  if (!config?.users) throw new TsootrError('auth.no_users', 'config/auth.ts must set `users` (your users repository)')
+  const kinds = kindsOf(config)
+  const name = kind ?? new KindScope(Object.keys(kinds)).kind
+  const users = kinds[name]?.repository
+  if (!users) throw unknownKind(name, Object.keys(kinds))
   const Repo = isClass(users) ? users : await (users as () => Promise<typeof users>)()
   return app.resolve(Repo as never) as UserSource
 }
 
 /**
- * Binds `Hash`, `Gate`, `Tokens`, `TwoFactor` and `Otp`, adds `authenticate()` to the web and api groups, and
+ * Binds `Hash`, `Gate`, `Tokens`, `TwoFactor` and `Otp` (the last three knowing the kinds of users), adds `authenticate()` to the web and api groups, and
  * registers the auth migration. With `@tsootr/notification` listed, one-time codes go out by SMS or WhatsApp.
  * Config: `config/auth.ts`.
  */
@@ -44,11 +51,14 @@ export class AuthProvider extends ServiceProvider {
   register() {
     this.commands([MakePolicyCommand, PruneOtpCommand])
     const config = this.config()
+    const kinds = kindsOf(config) // checks the kind names at start-up
+    const scope = new KindScope(Object.keys(kinds))
     addMigrations(join(import.meta.dir, '../migrations'), 'auth')
 
-    let source: Promise<UserSource> | undefined
-    const users = () => {
-      source ??= userSource(this.app)
+    const sources = new Map<string, Promise<UserSource>>()
+    const users = (kind: string) => {
+      const source = sources.get(kind) ?? userSource(this.app, kind)
+      sources.set(kind, source)
       return source
     }
     this.app.singleton(Hash, () => new Hash(config.passwords))
@@ -61,8 +71,10 @@ export class AuthProvider extends ServiceProvider {
           () => c.resolve(Clock),
           () => c.resolve(EventBus),
           { ...config.twoFactor, issuer: config.twoFactor?.issuer ?? String(this.app.config('app.name') ?? 'Tsootr') },
+          scope,
         ),
     )
+    this.app.singleton(Tokens, (c) => new Tokens(c.resolve(Database), c.resolve(Clock), c.resolve(EventBus), scope))
     this.app.singleton(
       Otp,
       (c) =>
@@ -81,6 +93,7 @@ export class AuthProvider extends ServiceProvider {
     this.app.tag([AUTHENTICATE], API_MIDDLEWARE)
     this.app.instance(AUTH_DEPS, {
       config,
+      kinds,
       users,
       hash: () => this.app.resolve(Hash),
       tokens: () => this.app.resolve(Tokens),

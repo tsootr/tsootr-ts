@@ -3,7 +3,7 @@
  * same names and signatures (client/index.ts), so a component renders the same on both sides. They read the current
  * render (the app, the request, the locale) from Vue's SSR context: no globals.
  */
-import { type AuthUser, formatDate as formatDateIn, formatMoney as formatMoneyIn, Translator } from '@tsootr/core'
+import { formatDate as formatDateIn, formatMoney as formatMoneyIn, type SignedInUser, Translator } from '@tsootr/core'
 import { route as httpRoute, Router, type UrlOptions } from '@tsootr/http'
 import { type RenderState, renderState } from './render'
 import { formatDurationIn } from './shared/format'
@@ -11,7 +11,7 @@ import { formatDurationIn } from './shared/format'
 export type RequestInfo = {
   locale: string
   /** The signed-in user (set by @tsootr/auth), or null. */
-  user: AuthUser | null
+  user: SignedInUser | null
   csrfToken: string
   /** First error message per field, after a failed form post. */
   errors: Record<string, string>
@@ -71,7 +71,7 @@ export function useRequest(): RequestInfo {
   const url = new URL(ctx.request.url)
   return {
     locale: ctx.locale,
-    user: (ctx as { user?: AuthUser | null }).user ?? null,
+    user: (ctx as { user?: SignedInUser | null }).user ?? null,
     csrfToken: session?.token() ?? '',
     errors: session ? Object.fromEntries(Object.entries(session.errors()).map(([k, v]) => [k, v[0] ?? ''])) : {},
     old: (session?.old() as Record<string, unknown> | undefined) ?? {},

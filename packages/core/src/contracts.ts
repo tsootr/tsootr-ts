@@ -341,3 +341,13 @@ export class MemoryPubSub extends PubSub {
  */
 // biome-ignore lint/suspicious/noEmptyInterface: augmented by apps
 export interface AuthUser {}
+
+/**
+ * The type of each kind of user, for apps with several (customers, operators, staff…), declared once:
+ * `declare module '@tsootr/core' { interface AuthUsers { customer: Customer; operator: Operator } }`.
+ */
+// biome-ignore lint/suspicious/noEmptyInterface: augmented by apps
+export interface AuthUsers {}
+
+/** Whoever is signed in: one of the `AuthUsers` types, or `AuthUser` in an app with one kind of user. */
+export type SignedInUser = keyof AuthUsers extends never ? AuthUser : AuthUsers[keyof AuthUsers]

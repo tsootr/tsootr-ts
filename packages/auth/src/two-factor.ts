@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { type Clock, ConflictError, type EventBus } from '@tsootr/core'
 import { type Database, decrypt, encrypt, sql } from '@tsootr/database'
-import { idOf } from './config'
+import { idOf, KindScope } from './config'
 import { RecoveryCodesRegenerated, RecoveryCodeUsed, TwoFactorDisabled, TwoFactorEnabled } from './events'
 import { base32Encode, otpauthUri, totpSecret, verifyTotp } from './totp'
 
@@ -36,12 +36,22 @@ export class TwoFactor {
     private readonly clock: () => Clock,
     private readonly events: () => EventBus,
     private readonly config: TwoFactorConfig & { issuer: string },
+    private readonly scope = new KindScope(),
   ) {}
+
+  /** Two-factor authentication of one kind of user (needed when config/auth.ts lists several). */
+  for(kind: string): TwoFactor {
+    return new TwoFactor(this.db, this.clock, this.events, this.config, this.scope.for(kind))
+  }
+
+  private get kind(): string {
+    return this.scope.kind
+  }
 
   private async row(user: object | string): Promise<Row | null> {
     const id = typeof user === 'string' ? user : idOf(user)
     return this.db().maybeOne<Row>(
-      sql`select secret, confirmed_at, last_counter from tsootr_two_factor where user_id = ${id}`,
+      sql`select secret, confirmed_at, last_counter from tsootr_two_factor where user_kind = ${this.kind} and user_id = ${id}`,
     )
   }
 
@@ -58,8 +68,9 @@ export class TwoFactor {
     if (await this.enabled(user))
       throw new ConflictError('auth.two_factor_enabled', {}, 'Two-factor authentication is already on')
     const secret = totpSecret()
-    await this.db().exec(sql`insert into tsootr_two_factor (user_id, secret) values (${idOf(user)}, ${encrypt(secret)})
-      on conflict (user_id) do update set secret = excluded.secret, confirmed_at = null, recovery_codes = '[]',
+    await this.db().exec(sql`insert into tsootr_two_factor (user_kind, user_id, secret)
+      values (${this.kind}, ${idOf(user)}, ${encrypt(secret)})
+      on conflict (user_kind, user_id) do update set secret = excluded.secret, confirmed_at = null, recovery_codes = '[]',
         last_counter = 0`)
     return { secret, uri: otpauthUri(secret, account, this.config.issuer) }
   }
@@ -71,8 +82,8 @@ export class TwoFactor {
     if (!(await this.accept(idOf(user), row, code))) return null
     const codes = this.newCodes()
     await this.db().exec(sql`update tsootr_two_factor set confirmed_at = ${this.clock().now()},
-      recovery_codes = ${sql.json(codes.map(hashCode))} where user_id = ${idOf(user)}`)
-    await this.events().emit(TwoFactorEnabled, { userId: idOf(user) })
+      recovery_codes = ${sql.json(codes.map(hashCode))} where user_kind = ${this.kind} and user_id = ${idOf(user)}`)
+    await this.events().emit(TwoFactorEnabled, { kind: this.kind, userId: idOf(user) })
     return codes
   }
 
@@ -93,10 +104,10 @@ export class TwoFactor {
     // removed in the same statement that finds it, so two requests cannot both use one code
     const used = await this.db().maybeOne<{ remaining: number }>(sql`update tsootr_two_factor
       set recovery_codes = recovery_codes - ${hashCode(code)}::text
-      where user_id = ${id} and recovery_codes ? ${hashCode(code)}::text
+      where user_kind = ${this.kind} and user_id = ${id} and recovery_codes ? ${hashCode(code)}::text
       returning jsonb_array_length(recovery_codes) as remaining`)
     if (!used) return null
-    await this.events().emit(RecoveryCodeUsed, { userId: id, remaining: used.remaining })
+    await this.events().emit(RecoveryCodeUsed, { kind: this.kind, userId: id, remaining: used.remaining })
     return 'recovery'
   }
 
@@ -104,8 +115,8 @@ export class TwoFactor {
   async regenerateRecoveryCodes(user: object): Promise<string[] | null> {
     const codes = this.newCodes()
     const n = await this.db().exec(sql`update tsootr_two_factor set recovery_codes = ${sql.json(codes.map(hashCode))}
-      where user_id = ${idOf(user)} and confirmed_at is not null`)
-    if (n) await this.events().emit(RecoveryCodesRegenerated, { userId: idOf(user) })
+      where user_kind = ${this.kind} and user_id = ${idOf(user)} and confirmed_at is not null`)
+    if (n) await this.events().emit(RecoveryCodesRegenerated, { kind: this.kind, userId: idOf(user) })
     return n ? codes : null
   }
 
@@ -113,15 +124,17 @@ export class TwoFactor {
   async remainingRecoveryCodes(user: object): Promise<number> {
     return Number(
       (await this.db().value(
-        sql`select jsonb_array_length(recovery_codes) from tsootr_two_factor where user_id = ${idOf(user)}`,
+        sql`select jsonb_array_length(recovery_codes) from tsootr_two_factor where user_kind = ${this.kind} and user_id = ${idOf(user)}`,
       )) ?? 0,
     )
   }
 
   /** Turn 2FA off (the secret and recovery codes are deleted). */
   async disable(user: object): Promise<void> {
-    const n = await this.db().exec(sql`delete from tsootr_two_factor where user_id = ${idOf(user)}`)
-    if (n) await this.events().emit(TwoFactorDisabled, { userId: idOf(user) })
+    const n = await this.db().exec(
+      sql`delete from tsootr_two_factor where user_kind = ${this.kind} and user_id = ${idOf(user)}`,
+    )
+    if (n) await this.events().emit(TwoFactorDisabled, { kind: this.kind, userId: idOf(user) })
   }
 
   private newCodes() {
@@ -133,7 +146,7 @@ export class TwoFactor {
     const step = verifyTotp(decrypt(row.secret), code, this.clock().now(), { window: this.config.window ?? 1 })
     if (step === null) return false
     const n = await this.db().exec(sql`update tsootr_two_factor set last_counter = ${step}
-      where user_id = ${id} and last_counter < ${step}`)
+      where user_kind = ${this.kind} and user_id = ${id} and last_counter < ${step}`)
     return n === 1
   }
 }

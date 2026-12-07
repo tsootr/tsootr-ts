@@ -1,6 +1,6 @@
 {
   "name": "@tsootr/storage",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Disks: local and S3-compatible; signed URLs; upload type sniffing.",
   "license": "MIT",
   "author": "Tsootr",
