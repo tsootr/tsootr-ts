@@ -46,6 +46,14 @@ export class MailFake extends Mailer {
       throw new Error(`Expected mail ${name} to be sent${this.of(mail).length ? ' matching the predicate' : ''}`)
   }
 
+  /** Like `assertSent`, for mails given to `queue()` (sent by a worker, after the transaction commits). */
+  assertQueued<P>(mail: MailDefinition<P> | string, matches: (message: Message) => boolean = () => true): void {
+    const name = typeof mail === 'string' ? mail : mail.name
+    const queued = this.sent.filter((s) => s.name === name && s.queued).map((s) => s.message)
+    if (!queued.some(matches))
+      throw new Error(`Expected mail ${name} to be queued${queued.length ? ' matching the predicate' : ''}`)
+  }
+
   assertNothingSent(): void {
     if (this.sent.length) throw new Error(`Expected no mail, got: ${this.sent.map((s) => s.name).join(', ')}`)
   }

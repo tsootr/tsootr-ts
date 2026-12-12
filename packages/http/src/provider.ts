@@ -1,10 +1,23 @@
 import { join } from 'node:path'
-import { fromModules, Logger, ServiceProvider, token } from '@tsootr/core'
+import { Clock, fromModules, Logger, type RateLimit, ServiceProvider, token } from '@tsootr/core'
 import { httpCommands, routeRows } from './commands'
 import { type ErrorHandlerClass, ExceptionHandler } from './errors'
 import { HttpKernel } from './kernel'
-import { bodyLimit, cors, csrf, securityHeaders, session, statefulApi } from './middleware'
+import {
+  bodyLimit,
+  type CspOptions,
+  cors,
+  csp,
+  csrf,
+  type IpFilterOptions,
+  ipFilter,
+  ipLimit,
+  securityHeaders,
+  session,
+  statefulApi,
+} from './middleware'
 import { type Middleware, type ModuleRoutes, type PageResolver, Router } from './router'
+import { type SecurityTxtOptions, securityTxt } from './security-txt'
 
 declare module '@tsootr/core' {
   interface ModuleRoles {
@@ -48,6 +61,17 @@ export type HttpConfig = {
   problemBase?: string
   /** Disable the /health endpoints. */
   health?: boolean
+  /**
+   * A Content-Security-Policy with a per-request nonce on every response (`csp()`). Off by default: the sources
+   * depend on your assets and the services your pages load (`{}` for the defaults).
+   */
+  csp?: CspOptions | false
+  /** One rate limit over every request from an IP (`'600/min'`, `ipLimit()`); health probes are not counted. */
+  limit?: RateLimit | false
+  /** Allow or deny addresses and CIDR ranges for the whole app (`ipFilter()`). */
+  ipFilter?: IpFilterOptions
+  /** Serve `/.well-known/security.txt` (RFC 9116). */
+  securityTxt?: SecurityTxtOptions | false
 }
 
 /** Tags for middleware that packages add to the `web` / `api` groups (`this.app.tag([token], WEB_MIDDLEWARE)`). */
@@ -82,7 +106,13 @@ export class HttpProvider extends ServiceProvider {
       errors.use(handler)
     if (config.public !== false)
       kernel.publicDir = join(this.app.rootDir, typeof config.public === 'string' ? config.public : 'public')
-    kernel.global.push(securityHeaders(), bodyLimit(config.bodyLimit ?? '1mb'), ...(config.middleware ?? []))
+    kernel.global.push(securityHeaders())
+    // refused addresses and floods stop before any other work
+    if (config.ipFilter?.allow || config.ipFilter?.deny) kernel.global.push(ipFilter(config.ipFilter))
+    if (config.limit) kernel.global.push(ipLimit(config.limit))
+    if (config.csp) kernel.global.push(csp(config.csp))
+    kernel.global.push(bodyLimit(config.bodyLimit ?? '1mb'), ...(config.middleware ?? []))
+    if (config.securityTxt) this.securityTxtRoute(router, config.securityTxt)
 
     if (config.health !== false) {
       // `static: false`: probes, not pages, for `tsootr build --static` (RFC 0012 §8)
@@ -126,5 +156,21 @@ export class HttpProvider extends ServiceProvider {
     const timeout = this.app.config<string | number | undefined>('http.shutdownTimeout') ?? '10s'
     const { parseDuration } = await import('@tsootr/core')
     await this.app.resolve(HttpKernel).stop(parseDuration(timeout))
+  }
+
+  private securityTxtRoute(router: Router, options: SecurityTxtOptions) {
+    const url = this.app.config<string | undefined>('app.url')
+    const body = securityTxt(options, {
+      expires: this.app.resolve(Clock).add('365d'),
+      canonical: url ? new URL('/.well-known/security.txt', url).toString() : undefined,
+    })
+    router.load((r) =>
+      r.group({ static: false }, (r) => {
+        r.get(
+          '/.well-known/security.txt',
+          () => new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8' } }),
+        ).name('security.txt')
+      }),
+    )
   }
 }

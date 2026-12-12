@@ -46,6 +46,7 @@ Run the tests with `tsootr test`. It sets `TSOOTR_ENV=test`, so `.env.test` appl
 Assertions:
 - status: `assertStatus`, `assertOk`, `assertCreated`, `assertNoContent`, `assertNotFound`, `assertForbidden`, `assertUnauthorized`, `assertRedirect(to?)`, `assertProblem(status, code)`;
 - body: `assertJson(subset)`, `assertSee`, `assertDontSee`;
+- pages (with @tsootr/vue): `assertView(Page, (props) => …)`, the page `view()` rendered and its props;
 - validation: `assertInvalid({ field: 'part of the message' })` (JSON 422 or flashed form errors), `assertOldInput`, `assertLiveValid`;
 - session and headers: `assertSessionHas(key, value?)`, `assertSessionMissing`, `assertHeader`, `assertCookie`.
 

@@ -2,6 +2,32 @@
 
 Every `@tsootr/*` package and `create-tsootr` share one version.
 
+## 0.5.0
+
+Sign-in links, account lockout and the breached-password check in @tsootr/auth; a Content-Security-Policy, a per-IP
+limit, an IP filter and `security.txt` in @tsootr/http. Ported from cslug's `auth` and `security` packages, and aware
+of the kinds of users of 0.4.0. Nothing changes until an app turns them on.
+
+- @tsootr/auth: `SignInLinks`, passwordless sign-in by email. `create(user, { redirect, lifetime })` signs a token
+  with the app key (no table); `consume(token)` returns the user and the redirect, once (a `Lock` on its nonce). A
+  refused link throws `SignInLinkError` (400 `auth.sign_in_link_invalid`, `_expired` or `_used`, with `reason`).
+  `SignInLinks.for(kind)` with several kinds of users; a link signs in only on its own kind. `auth.signInLinks`
+  sets the lifetime (default `'30m'`) and `singleUse`. `isLocalPath()` checks redirects.
+- @tsootr/auth: `auth.lockout: { attempts, decay }` locks an account after repeated failed passwords, per kind and
+  email. `attempt()` then refuses a locked account with `AccountLockedError` (423 `auth.account_locked`,
+  `params.retryAfter`) before checking its password, and emits `AccountLocked`. `Lockout.unlock(email, kind)` for
+  support screens. Off by default.
+- @tsootr/auth: `notBreached()`, a `refineAsync` check against HaveIBeenPwned's range API (k-anonymity, padded),
+  failing open; `BreachedPasswords.fake()` for tests.
+- @tsootr/http: `csp()`, `ipLimit()`, `ipFilter()` and `ipInRange()` in `@tsootr/http/middleware`, and `http.csp`,
+  `http.limit`, `http.ipFilter` and `http.securityTxt` to apply them to the whole app. `csp()` sets `ctx.nonce`,
+  which `<Assets>` already used. CSP stays opt-in.
+- @tsootr/testing: `assertView(Page, (props) => …)` on a request, with @tsootr/vue: the page it rendered and its
+  props (from `Views.onRender`).
+- @tsootr/mail: `MailFake.assertQueued()`, like `assertSent()` for mails given to `queue()`.
+- @tsootr/database: a seeder receives the app (`seeder(async (app) => …)`), for services such as repositories.
+  `db:seed` runs modules in the order `main.ts` lists them, then unlisted folders by name (it was by name only).
+
 ## 0.4.0
 
 Several kinds of users, each in its own table: customers, tour operators and staff of a travel site, for example, on

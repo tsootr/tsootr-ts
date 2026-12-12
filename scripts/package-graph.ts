@@ -77,7 +77,19 @@ export const graph: Record<string, PackageSpec> = {
   testing: {
     description: 'Test kit: testApp(), HTTP assertions, database isolation, fakes, time travel.',
     requires: ['core'],
-    optional: ['validation', 'http', 'database', 'queue', 'cache', 'auth', 'mail', 'notification', 'storage', 'cli'],
+    optional: [
+      'validation',
+      'http',
+      'database',
+      'queue',
+      'cache',
+      'auth',
+      'mail',
+      'notification',
+      'storage',
+      'cli',
+      'vue',
+    ],
   },
   vue: {
     description: 'Views and islands (RFC 0012): Vue pages rendered on the server, components hydrated as islands.',

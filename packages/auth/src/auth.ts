@@ -17,6 +17,7 @@ import type { HttpContext } from '@tsootr/http'
 import { type AuthConfig, DEFAULT_KIND, field, idOf, type KindConfig, type UserSource, unknownKind } from './config'
 import { LoggedOut, LoginAttempting, LoginFailed, LoginSucceeded } from './events'
 import type { Hash } from './hash'
+import type { Lockout } from './lockout'
 import type { Otp } from './otp'
 import { type Abilities, type AbilityArgs, checkPolicy, Gate, type PolicyClass } from './policy'
 import { type AccessToken, type Tokens, tokenCan } from './tokens'
@@ -45,6 +46,8 @@ export type AuthDeps = {
   tokens: () => Tokens
   twoFactor: () => TwoFactor
   otp: () => Otp
+  /** Set when `auth.lockout` is on. */
+  lockout?: () => Lockout
 }
 
 /**
@@ -281,7 +284,8 @@ export class Auth {
   }
 
   /**
-   * Check an email and password and sign in. Throttled per email and IP (429 when exceeded), constant-time
+   * Check an email and password and sign in. Throttled per email and IP (429 when exceeded); with `auth.lockout`, a
+   * locked account is refused (423 `AccountLockedError`) and failures count towards a lock. Constant-time
    * whether or not the email exists, rehashes on login when the hashing parameters changed. Null on failure. A user
    * with two-factor authentication is not signed in yet: `twoFactorPending` is then true (see `beginLogin`).
    */
@@ -293,6 +297,8 @@ export class Auth {
     const limiter = this.ctx.get(RateLimiter)
     const key = `login:${kind}:${email.trim().toLowerCase()}|${this.ctx.request.ip() ?? ''}`
     await this.emit(LoginAttempting, { kind, email: email.trim().toLowerCase(), ip: this.ip })
+    const lockout = this.deps.lockout?.()
+    await lockout?.assertUnlocked(email, kind)
     const hit = await limiter.hit(key, config.throttle ?? '5/min')
     if (!hit.allowed) {
       await this.emit(LoginFailed, { reason: 'throttled', kind, email: email.trim().toLowerCase(), ip: this.ip })
@@ -307,6 +313,7 @@ export class Auth {
     const ok = await hash.verify(password, stored ?? (await dummyHash(hash)))
     if (!user || !stored || !ok) {
       this.ctx.log.warn('auth.failed', { kind, email })
+      await lockout?.failed(email, { kind, ...(user ? { userId: idOf(user) } : {}), ip: this.ip })
       await this.emit(LoginFailed, {
         reason: 'credentials',
         kind,
@@ -317,6 +324,7 @@ export class Auth {
       return null
     }
     await limiter.reset(key)
+    await lockout?.succeeded(email, kind)
     if (config.passwords?.rehashOnLogin !== false && hash.needsRehash(stored)) {
       await users.update?.(field(user, 'id'), { [passwordField]: await hash.make(password) })
     }

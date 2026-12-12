@@ -44,7 +44,7 @@ export default (env: Env) => ({
 | `mailer.render(mail, props, { to, cc?, bcc?, locale?, attachments? })` | The `Message` a transport sends: CSS inlined, text derived if `text` is not given |
 | `mailer.send(...)` / `mailer.queue(...)` | `queue` renders now and dispatches the job `tsootr.send_mail` (5 attempts, backoff from 30 s), which joins the current transaction. Without the queue it is sent after the commit, in this process |
 | `html\`…\`` | Values are escaped. Nested templates, arrays and `null`/`false` compose. `escapeHtml(text)` is also exported |
-| `MailFake` | `app.swap(Mailer, new MailFake(app))`; `assertSent(mail, (message) => …)`, `assertNothingSent()`, `of(mail)`, `sent` |
+| `MailFake` | `app.swap(Mailer, new MailFake(app))`; `assertSent(mail, (message) => …)`, `assertQueued(mail, …)`, `assertNothingSent()`, `of(mail)`, `sent` |
 | `alibaba` transport | Alibaba Cloud DirectMail's `SingleSendMail` API: `{ accessKeyId, accessKeySecret, region? }` (default `cn-hangzhou`; the sender's region). No Cc, at most 2 Bcc, no attachments, no custom headers: such a message throws `mail.unsupported`. For those, use DirectMail's SMTP service with the `smtp` transport |
 | Attachments | `{ name, content, type?, cid? }`: `type` defaults to the extension's MIME type. With `cid`, an inline image for `<img src="cid:…">`, sent in multipart/related; `render()` fails with `mail.missing_inline` when the HTML shows a `cid:` no attachment has. smtp, resend and postmark send inline images; brevo and alibaba refuse them (`mail.unsupported`) |
 | `fileAttachment(path, { name?, type?, cid? })`, `diskAttachment(disk, key, …)` | Read a file from the server or from a storage disk (anything with `get(key)`) into an attachment |

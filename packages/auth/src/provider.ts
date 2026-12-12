@@ -2,11 +2,13 @@ import { join } from 'node:path'
 import {
   type Application,
   arg,
+  Cache,
   Clock,
   Command,
   Encrypter,
   EventBus,
   flag,
+  Lock,
   Logger,
   names,
   RateLimiter,
@@ -19,9 +21,11 @@ import { addMigrations, Database } from '@tsootr/database'
 import { API_MIDDLEWARE, type MiddlewareFn, WEB_MIDDLEWARE } from '@tsootr/http'
 import { type AuthConfig, isClass, KindScope, kindsOf, type UserSource, unknownKind } from './config'
 import { Hash } from './hash'
+import { Lockout } from './lockout'
 import { AUTH_DEPS, authenticate } from './middleware'
 import { Otp } from './otp'
 import { Gate } from './policy'
+import { SignInLinks } from './sign-in-links'
 import { Tokens } from './tokens'
 import { TwoFactor } from './two-factor'
 
@@ -43,7 +47,8 @@ export async function userSource(app: Application, kind?: string): Promise<UserS
 }
 
 /**
- * Binds `Hash`, `Gate`, `Tokens`, `TwoFactor` and `Otp` (the last three knowing the kinds of users), adds `authenticate()` to the web and api groups, and
+ * Binds `Hash`, `Gate`, `Lockout`, `Tokens`, `TwoFactor`, `SignInLinks` and `Otp` (the last four knowing the kinds
+ * of users), adds `authenticate()` to the web and api groups, and
  * registers the auth migration. With `@tsootr/notification` listed, one-time codes go out by SMS or WhatsApp.
  * Config: `config/auth.ts`.
  */
@@ -64,6 +69,16 @@ export class AuthProvider extends ServiceProvider {
     this.app.singleton(Hash, () => new Hash(config.passwords))
     this.app.singleton(Gate, () => new Gate())
     this.app.singleton(
+      Lockout,
+      (c) =>
+        new Lockout(
+          () => c.resolve(Cache),
+          () => c.resolve(Clock),
+          () => c.resolve(EventBus),
+          config.lockout || {},
+        ),
+    )
+    this.app.singleton(
       TwoFactor,
       (c) =>
         new TwoFactor(
@@ -75,6 +90,18 @@ export class AuthProvider extends ServiceProvider {
         ),
     )
     this.app.singleton(Tokens, (c) => new Tokens(c.resolve(Database), c.resolve(Clock), c.resolve(EventBus), scope))
+    this.app.singleton(
+      SignInLinks,
+      (c) =>
+        new SignInLinks(
+          () => c.resolve(Encrypter),
+          users,
+          () => c.resolve(Lock),
+          () => c.resolve(Clock),
+          config.signInLinks,
+          scope,
+        ),
+    )
     this.app.singleton(
       Otp,
       (c) =>
@@ -99,6 +126,7 @@ export class AuthProvider extends ServiceProvider {
       tokens: () => this.app.resolve(Tokens),
       twoFactor: () => this.app.resolve(TwoFactor),
       otp: () => this.app.resolve(Otp),
+      ...(config.lockout ? { lockout: () => this.app.resolve(Lockout) } : {}),
     })
   }
 

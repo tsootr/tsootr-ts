@@ -275,6 +275,6 @@ export interface HttpContext extends Context {
   session: Session
   /** Name of the matched route. */
   readonly routeName?: string
-  /** This request's Content-Security-Policy nonce, when a CSP middleware set one (`csp()` from @tsootr/security). */
+  /** This request's Content-Security-Policy nonce, when a CSP middleware set one (`csp()` from `@tsootr/http/middleware`, global with `http.csp`). */
   nonce?: string
 }

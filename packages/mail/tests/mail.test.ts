@@ -155,6 +155,10 @@ describe('defineMail and Mailer', () => {
     await fake.queue(welcome, { name: 'Bo' }, { to: 'bo@example.test', locale: 'fr' })
     fake.assertSent(welcome, (m) => m.to[0]?.address === 'bo@example.test' && m.subject === 'Bienvenue Bo')
     expect(fake.sent.map((s) => s.queued)).toEqual([false, true])
+    fake.assertQueued(welcome, (m) => m.to[0]?.address === 'bo@example.test')
+    expect(() => fake.assertQueued(welcome, (m) => m.to[0]?.address === 'ada@example.test')).toThrow(
+      'Expected mail users.welcome to be queued matching the predicate',
+    )
     expect(() => fake.assertSent('users.goodbye')).toThrow('Expected mail users.goodbye to be sent')
     expect(() => fake.assertNothingSent()).toThrow(/users.welcome/)
   })

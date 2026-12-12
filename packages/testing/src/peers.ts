@@ -35,6 +35,8 @@ export type ScheduleRun = import('@tsootr/queue').ScheduleRun
 export type StorageModule = typeof import('@tsootr/storage')
 // @ts-ignore: optional peer
 export type StorageFake = import('@tsootr/storage').StorageFake
+// @ts-ignore: optional peer
+export type VueModule = typeof import('@tsootr/vue')
 
 /** An optional peer, imported by name; a clear error when it is not installed. */
 export async function peer<M>(name: string): Promise<M> {

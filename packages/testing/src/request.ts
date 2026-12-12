@@ -1,5 +1,6 @@
 import { expect } from 'bun:test'
 import { type Application, SessionStore } from '@tsootr/core'
+import { maybePeer, type VueModule } from './peers'
 
 type Assertion = (res: TestResponse) => void | Promise<void>
 /** The app's HTTP entry point: `HttpKernel.handle`, called without a port. */
@@ -74,6 +75,9 @@ export class CookieJar {
 }
 
 /** A finished request: the response, its body read once, and the session it left. */
+/** A page a request rendered: its component and props. */
+export type RenderedView = { page: unknown; props: Record<string, unknown> }
+
 export class TestResponse {
   private text?: string
 
@@ -81,6 +85,8 @@ export class TestResponse {
     readonly response: Response,
     readonly request: Request,
     private readonly ctx: Pick<RequestContext, 'app' | 'jar'>,
+    /** The pages this request rendered with `view()` (needs @tsootr/vue), in order. */
+    readonly views: RenderedView[] = [],
   ) {}
 
   get status(): number {
@@ -270,6 +276,20 @@ export class PendingRequest implements PromiseLike<TestResponse> {
   assertSessionMissing(key: string) {
     return this.assert(async (r) => expect(await r.session()).not.toHaveProperty([key]))
   }
+  /** The page was rendered with `view(Page, props)`; `fn` gets its props (use `expect` in it). */
+  assertView(page: unknown, fn?: (props: Record<string, unknown>) => unknown) {
+    return this.assert(async (r) => {
+      const name = (v: unknown) =>
+        (v as { __name?: string; name?: string } | undefined)?.__name ?? (v as { name?: string })?.name ?? 'a page'
+      const found = r.views.find((v) => v.page === page)
+      expect(
+        found,
+        `${r.describe()}: expected ${name(page)} to be rendered; rendered: ${r.views.map((v) => name(v.page)).join(', ') || 'no page'}`,
+      ).toBeDefined()
+      await fn?.((found as RenderedView).props)
+    })
+  }
+
   assertSee(text: string) {
     return this.assert(async (r) => expect(await r.body()).toContain(text))
   }
@@ -321,11 +341,27 @@ export class PendingRequest implements PromiseLike<TestResponse> {
     if (this.jsonCsrf && writes && !this.hdrs.has('x-csrf-token')) this.hdrs.set('x-csrf-token', await this.csrfToken())
     const cookie = jar.header()
     if (cookie && !this.hdrs.has('cookie')) this.hdrs.set('cookie', cookie)
+    // the pages this request renders (only its own: other tests' requests may render at the same time)
+    const marker = Bun.randomUUIDv7()
+    this.hdrs.set(TEST_REQUEST_HEADER, marker)
+    const views: RenderedView[] = []
+    const vue = await maybePeer<VueModule>('@tsootr/vue')
+    const stop =
+      vue && app.has(vue.Views)
+        ? app.resolve(vue.Views).onRender((page, props, ctx) => {
+            if (ctx.request.header(TEST_REQUEST_HEADER) === marker) views.push({ page, props })
+          })
+        : undefined
     const request = new Request(url, { method: this.method, headers: this.hdrs, body: writes ? this.body : undefined })
-    const response = await this.ctx.handle(request)
+    let response: Response
+    try {
+      response = await this.ctx.handle(request)
+    } finally {
+      stop?.()
+    }
     jar.store(response)
     for (const hook of this.ctx.after) await hook()
-    const res = new TestResponse(response, request, this.ctx)
+    const res = new TestResponse(response, request, this.ctx, views)
     for (const a of this.assertions) await a(res)
     return res
   }
@@ -350,6 +386,9 @@ export class PendingRequest implements PromiseLike<TestResponse> {
     return this.result.then(onFulfilled, onRejected)
   }
 }
+
+/** Marks a test request, so `assertView` sees only the pages it rendered. */
+const TEST_REQUEST_HEADER = 'x-tsootr-test-request'
 
 /** @tsootr/auth's session key, repeated here so the request helpers need no auth import. */
 export const SESSION_KEY = 'auth.id'

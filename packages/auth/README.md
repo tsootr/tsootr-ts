@@ -1,7 +1,9 @@
 # @tsootr/auth
 
 Who is making the request, and what they may do:
-- Sign-in by password, or by phone with a one-time code (the usual way in markets where email is rare).
+- Sign-in by password, by a link sent by email, or by phone with a one-time code (the usual way in markets where
+  email is rare).
+- Account lockout after repeated failed passwords, and the breached-password check.
 - Sessions for web pages, and API tokens with abilities.
 - TOTP two-factor authentication, with recovery codes.
 - Policies and gates.
@@ -33,15 +35,18 @@ await ctx.auth.authorize(InvoicePolicy, 'pay', invoice) // 401 for guests, 403 o
 | | |
 |---|---|
 | `ctx.auth` | `user()` (401 for guests), `userOrNull()`, `check()`, `id`, `kind`, `guard` (`web` or `token`), `can` / `cannot` / `authorize`, `tokenCan(ability)` |
-| `attempt(email, password)` | Throttled per email + IP (429). Takes the same time whether or not the email exists, and rehashes the password when the hashing parameters change. Starts the login: if the user has two-factor on, `twoFactorPending` is true and `completeTwoFactor(code)` finishes it, with an app code or a recovery code (`usedRecoveryCode` then tells which) |
+| `attempt(email, password)` | Throttled per email + IP (429). With `auth.lockout`, a locked account is refused (423 `auth.account_locked`) before its password is checked. Takes the same time whether or not the email exists, and rehashes the password when the hashing parameters change. Starts the login: if the user has two-factor on, `twoFactorPending` is true and `completeTwoFactor(code)` finishes it, with an app code or a recovery code (`usedRecoveryCode` then tells which) |
 | `attemptOtp(phone, code)` | Phone sign-in, throttled the same way; two-factor still applies. Null for a wrong code or a phone no user has. For sign-up: `ctx.get(Otp).verify(phone, code)`, create the user, then `login(user)` |
 | `login(user)`, `logout()` | New session id (no fixation) and a new CSRF token |
+| `SignInLinks` | `create(user, { redirect?, lifetime? })` → `{ token, expiresAt }`; `consume(token)` → `{ user, kind, redirectTo }`, then `ctx.auth.login(user)`. Signed with the app key, no table; single use through a `Lock` (shared with @tsootr/cache). Refused: `SignInLinkError` (400 `auth.sign_in_link_invalid`, `_expired`, `_used`; `reason`). `isLocalPath(path)` checks a redirect taken from a request |
+| `Lockout` | With `lockout: { attempts: 5, decay: '15m' }`: per kind and email (an unknown email locks the same way, so a lock reveals nothing), counted in the `Cache`. `unlock(email, kind)`, `lockedUntil`, `failed`, `succeeded`. `AccountLocked` (`{ kind, email, userId?, ip, until }`) to tell the user; `AccountLockedError` carries `params.retryAfter` |
+| `notBreached()` | A check for `refineAsync`: `v.string().min(12).refineAsync(notBreached(), { message: 'validation.password_breached' })`. HaveIBeenPwned's range API: only the first 5 characters of the password's SHA-1 leave the server. Fails open (a warning) when the API is down. Tests: `BreachedPasswords.fake(['leaked'])` returns its restore function |
 | `Otp` | `send(phone, { purpose?, channel?, locale? })`, `verify(phone, code, purpose?)`, `prune()`, `useSender(fn)` |
 | `Tokens` | `create(user, { name, abilities?, expiresIn? })` returns the plain text once; `verify`, `list`, `revoke`, `revokeAll`. Tokens look like `<id>.<secret>`; only a SHA-256 of the secret is stored |
 | `TwoFactor` | `enable(user, account)` → `{ secret, uri }` (show the URI as a QR code); `confirm(user, code)` → recovery codes (`abcd-efgh-2345-wxyz`, each works once); `verify`, `check` (`'app'`, `'recovery'` or null), `remainingRecoveryCodes`, `regenerateRecoveryCodes`, `disable` |
 | Middleware | `authenticate()` (in the web and api groups), `users(kind)`, `auth(guard?)`, `guest()`, `ability('invoices:read')`, `can('admin.access')` |
 | `Policy`, `Gate` | A policy is an `@inject()` class with methods `(user, resource) => boolean` and an optional `before(user)`. A gate is a named check: `app.resolve(Gate).define('admin.access', (user) => …)` |
-| Events | `LoginAttempting` (throw to refuse), `LoginSucceeded`, `LoginFailed` (`credentials`, `otp`, `two_factor`, `throttled`), `LoggedOut`, `OtpSent`, `TokenCreated`, `TokenRevoked`, `TwoFactorEnabled`, `TwoFactorDisabled`, `RecoveryCodesRegenerated`, `RecoveryCodeUsed` (`remaining`) |
+| Events | `LoginAttempting` (throw to refuse), `AccountLocked`, `LoginSucceeded`, `LoginFailed` (`credentials`, `otp`, `two_factor`, `throttled`), `LoggedOut`, `OtpSent`, `TokenCreated`, `TokenRevoked`, `TwoFactorEnabled`, `TwoFactorDisabled`, `RecoveryCodesRegenerated`, `RecoveryCodeUsed` (`remaining`) |
 
 **Several kinds of users** (customers, tour operators, staff…), each in its own table:
 - **Config:** `users` lists the kinds: `{ customer: { repository }, operator: { repository, home, loginRoute, fields } }`.
@@ -51,8 +56,9 @@ await ctx.auth.authorize(InvoicePolicy, 'pay', invoice) // 401 for guests, 403 o
 - **Routes:** `users('operator')` on a route group, such as a subdomain's, makes its requests about operators: sign-in,
   `auth()`, `guest()`, `user()`. Each kind has its own session key, so one session can hold a customer and an
   operator without either seeing the other's pages.
-- **Tokens and two-factor:** rows carry `user_kind`. Choose the kind with `ctx.get(Tokens).for('operator')` and
-  `TwoFactor.for(kind)`. A token is refused on another kind's `users()` group; on a route without `users()`, its
+- **Tokens, two-factor and sign-in links:** token and two-factor rows carry `user_kind`. Choose the kind with
+  `ctx.get(Tokens).for('operator')`, `TwoFactor.for(kind)` and `SignInLinks.for(kind)`; a sign-in link only signs in
+  on its own kind. A token is refused on another kind's `users()` group; on a route without `users()`, its
   kind is the token's.
 
 **One-time codes:**

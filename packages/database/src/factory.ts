@@ -1,4 +1,4 @@
-import type { Clock } from '@tsootr/core'
+import type { Application, Clock } from '@tsootr/core'
 import { currentContext } from '@tsootr/core/internal'
 import { currentClock } from './clock'
 import { Database } from './database'
@@ -115,9 +115,13 @@ function ambientDatabase(): Database {
 /** `factory(users, ({ seq, fake }) => ({ … }))`: builds and inserts test rows (guide 09). */
 export const factory = <T extends Table>(table: T, definition: Definition<T>) => new Factory(table, definition)
 
-/** Seeders: `export default seeder(async () => { … })`, run by `tsootr db:seed`. */
+/**
+ * Seeders: `export default seeder(async (app) => { … })`, run by `tsootr db:seed` in a transaction. `app` gives the
+ * module's services (`app.resolve(PlaceRepository)`), for data that factories don't make, such as reference rows
+ * upserted by slug.
+ */
 export const SEEDER: unique symbol = Symbol('tsootr.seeder')
-export type Seeder = { [SEEDER]: true; run: () => Promise<void> | void }
-export const seeder = (run: () => Promise<void> | void): Seeder => ({ [SEEDER]: true, run })
+export type Seeder = { [SEEDER]: true; run: (app: Application) => Promise<void> | void }
+export const seeder = (run: (app: Application) => Promise<void> | void): Seeder => ({ [SEEDER]: true, run })
 export const isSeeder = (value: unknown): value is Seeder =>
   typeof value === 'object' && value !== null && SEEDER in value

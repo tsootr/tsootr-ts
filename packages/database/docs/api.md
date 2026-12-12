@@ -168,7 +168,7 @@ await TodoFactory.on(db).create()                          // a specific databas
 ```
 
 `fake` (`Fake`, seeded, deterministic): `name firstName lastName company email word words sentence int bool pick
-digits phone(country) date(from, to) passwordHash(plain)`. `seeder(async () => …)` marks a seeder for `tsootr db:seed`.
+digits phone(country) date(from, to) passwordHash(plain)`. `seeder(async (app) => …)` marks a seeder for `tsootr db:seed`, which runs each in a transaction, in the order `main.ts` lists the modules (folders not listed come last, by name); `app` resolves the module's services.
 
 ## `db.idempotent(key, fn, { scope? })`
 

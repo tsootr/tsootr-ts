@@ -5,9 +5,11 @@ import { verifySignedUrl } from '../url'
 
 import { csrf, session } from './web'
 
+export { type CspOptions, csp, cspPolicy, newNonce } from './csp'
+export { type IpFilterOptions, ipFilter, ipInRange, ipLimit } from './ip'
 export { csrf, locale, type SessionOptions, session, throttle } from './web'
 
-/** Security headers on every response (CSP is opt-in: it depends on your assets). */
+/** Security headers on every response (CSP is opt-in: it depends on your assets; see `csp()` and `http.csp`). */
 export const securityHeaders = (
   options: { hsts?: boolean; csp?: string; frameOptions?: 'DENY' | 'SAMEORIGIN' } = {},
 ): MiddlewareFn => {

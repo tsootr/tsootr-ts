@@ -1,5 +1,7 @@
 import { type Class, TsootrError } from '@tsootr/core'
+import type { LockoutOptions } from './lockout'
 import type { OtpConfig } from './otp'
+import type { SignInLinksConfig } from './sign-in-links'
 import type { TwoFactorConfig } from './two-factor'
 
 /** What auth needs from the users repository (a `@tsootr/database` repository has all three). */
@@ -51,6 +53,13 @@ export type AuthConfig = {
   twoFactor?: TwoFactorConfig
   /** One-time codes for phone sign-in. */
   otp?: OtpConfig
+  /**
+   * Lock an account after repeated failed passwords (`Lockout`), per kind of user and email: `{ attempts: 5, decay:
+   * '15m' }`. Off by default. Listen to `AccountLocked` to tell the user.
+   */
+  lockout?: LockoutOptions | false
+  /** Passwordless sign-in links (`SignInLinks`): how long they work, and whether they sign in only once. */
+  signInLinks?: SignInLinksConfig
 }
 
 /** The name of the only kind, when `users` is one repository. */

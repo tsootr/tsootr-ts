@@ -66,17 +66,26 @@ abstract class DatabaseCommand extends Command {
       return { change, module: moduleOf.get(change.table) }
     })
   }
-  /** Run every module's seeders (`modules/<m>/seeders.ts` or `seeders/`), or one module's, each in a transaction. */
+  /**
+   * Run every module's seeders (`modules/<m>/seeders.ts` or `seeders/`), or one module's, each in a transaction.
+   * Modules seed in the order `main.ts` lists them (one module's data often points at another's), then any module
+   * folder not listed, by name.
+   */
   protected async seed(only?: string): Promise<number> {
-    const files = moduleFiles(this.app.rootDir, 'seeders').filter((f) => !only || f.module === only)
+    const listed = this.app.modules.map((m) => m.name)
+    const rank = (module: string) => (listed.includes(module) ? listed.indexOf(module) : listed.length)
+    const files = moduleFiles(this.app.rootDir, 'seeders')
+      .filter((f) => !only || f.module === only)
+      .map((f, i) => ({ ...f, i }))
+      .sort((a, b) => rank(a.module) - rank(b.module) || a.i - b.i)
     if (!files.length) {
       this.warn(only ? `Module ${only} has no seeders` : 'No module has seeders')
       return only ? 1 : 0
     }
     for (const { module, path } of files) {
       const mod = await import(path)
-      if (!isSeeder(mod.default)) throw new Error(`${path} must \`export default seeder(async () => { … })\``)
-      await this.app.resolve(Database).transaction(() => mod.default.run())
+      if (!isSeeder(mod.default)) throw new Error(`${path} must \`export default seeder(async (app) => { … })\``)
+      await this.app.resolve(Database).transaction(() => mod.default.run(this.app))
       this.success(`seeded ${module}: ${basename(path, '.ts')}`)
     }
     return 0

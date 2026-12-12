@@ -6,7 +6,8 @@ The HTTP kernel on Bun.serve. It provides:
 - responses, and errors rendered as RFC 9457 problems (JSON) or as error pages;
 - health endpoints (RFC 0001);
 - sessions, CSRF, flash messages and old input;
-- signed URLs, throttling, locale detection and server-sent events.
+- signed URLs, throttling, locale detection and server-sent events;
+- a Content-Security-Policy with nonces, a per-IP limit, an IP filter and `security.txt`.
 
 ```ts
 // modules/invoices/routes.ts
@@ -40,5 +41,20 @@ export async function storeInvoice({ get, request }: HttpContext) {
 - `session()`, `csrf()`, `locale()`, `throttle('60/1m')`
 - `signed()`, `cors()`, `securityHeaders()`, `bodyLimit('1mb')`, `timeout('30s')`
 - `statefulApi()`: session auth for your own front end
+- `csp(options)`: a Content-Security-Policy with a new nonce per request (`ctx.nonce`, which `<Assets>` puts on its
+  tags). `directives` replace the defaults (`false` removes one), `reportOnly`, `reportUri`; production adds
+  `upgrade-insecure-requests`. On error responses too; a response with its own policy keeps it
+- `ipLimit('600/min')`: one limit over every request from an IP (429 with `Retry-After`); health probes are not counted
+- `ipFilter({ allow, deny })`: 403 `http.ip_denied`; addresses and CIDR ranges, IPv4 and IPv6 (`ipInRange()`)
+
+The same, for the whole app, in `config/http.ts`. Behind a load balancer, set `trustedProxies`, or every visitor
+shares its address:
+
+```ts
+csp: { directives: { 'img-src': ["'self'", 'data:', 'https://images.example.com'] } }, // off unless set
+limit: '600/min',
+ipFilter: { deny: ['203.0.113.0/24'] },
+securityTxt: { contact: 'mailto:security@example.com' }, // /.well-known/security.txt (RFC 9116)
+```
 
 **Commands:** `serve` (graceful shutdown on SIGTERM, RFC 0001 §5) and `routes [--json]`.

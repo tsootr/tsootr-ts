@@ -59,6 +59,7 @@ export {
   Router,
   routes,
 } from './router'
+export { type SecurityTxtOptions, securityTxt } from './security-txt'
 export { MissingSession, Session } from './session'
 export { formatSse, SseEvent, type SseOptions, sse, sseEvent } from './sse'
 export { route, type UrlOptions, urlFor, verifySignedUrl } from './url'

@@ -1,6 +1,6 @@
 {
   "name": "@tsootr/database",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "PostgreSQL on Bun.sql: tables, query builder, sql tag, transactions, SQL-file migrations (RFC 0005).",
   "license": "MIT",
   "author": "Tsootr",
