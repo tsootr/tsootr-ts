@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { arg, COMMANDS, Command, type CommandClass, flag, fromModules } from '@tsootr/core'
 import { doctor } from '../doctor'
-import { DevCommand } from '../supervisor'
+import { DevCommand, StartCommand } from '../supervisor'
 import { makeCommands } from './make'
 
 const VERSION: string = JSON.parse(readFileSync(join(import.meta.dir, '../../package.json'), 'utf8')).version
@@ -62,6 +62,13 @@ export class AboutCommand extends Command {
   }
 }
 
+/** `.env` text with `NAME=value` replaced, or appended when the line is missing. */
+export function setEnvValue(text: string, name: string, value: string): string {
+  const line = new RegExp(`^${name}=.*$`, 'm')
+  if (line.test(text)) return text.replace(line, () => `${name}=${value}`)
+  return `${text}${text && !text.endsWith('\n') ? '\n' : ''}${name}=${value}\n`
+}
+
 /** `tsootr key:generate`: a new TSOOTR_APP_KEY (32 random bytes, base64), written to `.env` unless `--show`. */
 export class KeyGenerateCommand extends Command {
   static signature = 'key:generate'
@@ -83,11 +90,7 @@ export class KeyGenerateCommand extends Command {
       )
       return 1
     }
-    const line = `TSOOTR_APP_KEY=${key}`
-    const next = /^TSOOTR_APP_KEY=.*$/m.test(text)
-      ? text.replace(/^TSOOTR_APP_KEY=.*$/m, line)
-      : `${text}${text && !text.endsWith('\n') ? '\n' : ''}${line}\n`
-    writeFileSync(path, next)
+    writeFileSync(path, setEnvValue(text, 'TSOOTR_APP_KEY', key))
     this.success('TSOOTR_APP_KEY written to .env')
   }
 }
@@ -136,6 +139,97 @@ export class TestCommand extends Command {
   }
 }
 
+const MKCERT_HINT = [
+  'mkcert is not installed. It creates a local certificate authority your browsers trust:',
+  '  Debian/Ubuntu  sudo apt install mkcert libnss3-tools',
+  '  Fedora         sudo dnf install mkcert nss-tools',
+  '  macOS          brew install mkcert nss',
+  '  Windows        choco install mkcert',
+  'or a release from https://github.com/FiloSottile/mkcert/releases',
+]
+
+/**
+ * `tsootr dev:cert myapp.test,*.myapp.test`: a certificate for local HTTPS from mkcert's local CA (trusted by the
+ * system and the browsers once `mkcert -install` ran), in `storage/certs/`. `TLS_CERT`, `TLS_KEY` and
+ * `TSOOTR_APP_URL` are written to `.env`, which `tsootr serve` (and so `dev` and `start`) reads. Development only.
+ */
+export class DevCertCommand extends Command {
+  static signature = 'dev:cert'
+  static description = 'Create a trusted certificate for local HTTPS (mkcert) and point .env at it'
+  static boot = false
+  static args = {
+    hosts: arg.string().describe('Host names, comma-separated: myapp.test,*.myapp.test (localhost is always added)'),
+    install: flag.boolean().default(true).describe('Run `mkcert -install` first (--no-install: the CA is installed)'),
+    appUrl: flag
+      .boolean()
+      .default(true)
+      .describe('Set TSOOTR_APP_URL to https://<first host> (--no-app-url: leave it)'),
+  }
+
+  async handle({ hosts, install, appUrl }: Command.Args<typeof DevCertCommand>) {
+    const names = hosts
+      .split(',')
+      .map((h) => h.trim())
+      .filter(Boolean)
+    const tooWide = names.find((h) => /^\*\.[^.]+$/.test(h))
+    if (tooWide) {
+      this.error(
+        `${tooWide}: browsers reject a wildcard directly under a top-level domain. Name the hosts, or one level down: *.myapp${tooWide.slice(1)}`,
+      )
+      return 2
+    }
+    const mkcert = Bun.which('mkcert', { PATH: process.env.PATH ?? '' })
+    if (!mkcert) {
+      for (const line of MKCERT_HINT) this.line(line)
+      return 1
+    }
+    const root = this.app.rootDir
+    const run = async (args: string[]) =>
+      await Bun.spawn([mkcert, ...args], { cwd: root, stdio: ['inherit', 'inherit', 'inherit'] }).exited
+    if (install && (await run(['-install'])) !== 0) {
+      this.error('`mkcert -install` failed')
+      return 1
+    }
+    const cert = 'storage/certs/dev.pem'
+    const key = 'storage/certs/dev-key.pem'
+    mkdirSync(join(root, 'storage/certs'), { recursive: true })
+    const all = [...new Set([...names, 'localhost', '127.0.0.1', '::1'])]
+    if ((await run(['-cert-file', cert, '-key-file', key, ...all])) !== 0) {
+      this.error('mkcert could not create the certificate')
+      return 1
+    }
+
+    const path = join(root, '.env')
+    let env = setEnvValue(
+      setEnvValue(existsSync(path) ? readFileSync(path, 'utf8') : '', 'TLS_CERT', cert),
+      'TLS_KEY',
+      key,
+    )
+    const host = names.find((h) => !h.includes('*'))
+    let url: string | undefined
+    if (appUrl && host) {
+      const current = /^TSOOTR_APP_URL=(.*)$/m.exec(env)?.[1]?.trim()
+      let port = ''
+      try {
+        port = current ? new URL(current).port : ''
+      } catch {}
+      url = `https://${host}${port ? `:${port}` : ''}`
+      env = setEnvValue(env, 'TSOOTR_APP_URL', url)
+    }
+    writeFileSync(path, env)
+    this.success(
+      `Certificate for ${all.join(', ')} in storage/certs/ (keep it out of git); TLS_CERT, TLS_KEY${url ? ', TSOOTR_APP_URL' : ''} set in .env`,
+    )
+    this.line('')
+    this.line('Next:')
+    if (host && host !== 'localhost')
+      this.line(`  - Resolve ${host} to this machine: "127.0.0.1 ${host}" in /etc/hosts (or your local DNS).`)
+    this.line('  - Restart `tsootr dev` (or `tsootr serve`): it now listens over HTTPS.')
+    this.line(`  - Open ${url ?? `https://${host ?? 'localhost'}:3000`}.`)
+    return 0
+  }
+}
+
 export const builtinCommands: CommandClass[] = [
   ListCommand,
   AboutCommand,
@@ -143,5 +237,7 @@ export const builtinCommands: CommandClass[] = [
   DoctorCommand,
   TestCommand,
   DevCommand,
+  StartCommand,
+  DevCertCommand,
   ...makeCommands,
 ]

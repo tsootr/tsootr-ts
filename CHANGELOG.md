@@ -2,6 +2,19 @@
 
 Every `@tsootr/*` package and `create-tsootr` share one version.
 
+## 0.6.0
+
+Two commands of cslug's CLI that tsootr was missing, already named in its docs.
+
+- @tsootr/cli: `tsootr start` runs every process of `tsootr.toml` in one container under a supervisor, for hosts
+  that run a single service. `scale.min` instances each (the scheduler exactly one); the platform's `PORT` replaces
+  the manifest's port; a crashed process restarts with backoff; SIGTERM drains them all. Off a terminal the output
+  is not prefixed, so JSON log lines stay JSON. `startSpecs()` returns what it runs. RFC 0009 lists the verb.
+- @tsootr/cli: `tsootr dev:cert <hosts>`, a certificate for local HTTPS from mkcert's local CA, with `TLS_CERT`,
+  `TLS_KEY` and `TSOOTR_APP_URL` written to `.env` (which `tsootr serve` reads). `setEnvValue()` edits `.env` text.
+- @tsootr/cli: `Supervisor` takes `prefix: false`; `processSpec()` takes `platformPort`.
+- @tsootr/http: `serve --port`'s help states the order the code uses: `PORT`, then `http.port`, then 3000.
+
 ## 0.5.0
 
 Sign-in links, account lockout and the breached-password check in @tsootr/auth; a Content-Security-Policy, a per-IP

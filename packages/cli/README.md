@@ -7,6 +7,7 @@ tsootr make:module invoices          # modules/invoices/index.ts, listed in modu
 tsootr make:handler invoices CreateInvoice
 tsootr db:migrate
 tsootr dev                           # every [processes.*] of tsootr.toml, restarted on change
+tsootr start                         # the same in production, in one container, under a supervisor
 tsootr doctor --json                 # manifest, config, layout, database
 ```
 
@@ -35,6 +36,8 @@ export const invoices = defineModule({ name: 'invoices', routes, jobs: [sendRemi
 | `list`, `about` (`--version`) | The commands, and the kit, Bun and environment versions |
 | `doctor [--json]` | Checks `tsootr.toml` (RFC 0004), the app key, the layout (modules listed against `modules/*`, roles), the database connection and pending migrations. Read-only. Exits 1 if a check fails. The JSON shape is shared by every kit (RFC 0009 §5) |
 | `dev [--only web,worker]` | Runs each `[processes.<name>]`. `tsootr …` commands run under `bun --watch`; anything else through the shell. Each process gets `TSOOTR_PROCESS` (and `PORT`), and its output is prefixed with its name. A crashed process restarts with backoff. Ctrl-C stops every process gracefully |
+| `start [--only web,worker]` | For hosts that run one container (a single Railway or Render service): every `[processes.<name>]` under a supervisor, `scale.min` instances each (at least one; the scheduler exactly one; several web instances share the port with `--reuse-port`). The platform's `PORT` replaces the manifest's port. A crashed process restarts with backoff (1 s … 30 s); SIGTERM is forwarded and the processes drain. Off a terminal the output is not prefixed, so JSON log lines stay JSON. `TSOOTR_ENV` defaults to `production` |
+| `dev:cert <hosts> [--no-install] [--no-app-url]` | Local HTTPS: a certificate from mkcert's local CA for the hosts (`myapp.test,*.myapp.test`; localhost is added) in `storage/certs/`, and `TLS_CERT`, `TLS_KEY`, `TSOOTR_APP_URL` set in `.env` |
 | `test [paths…] [--filter]` | `bun test` with `TSOOTR_ENV=test`, so `.env.test` applies |
 | `key:generate [--show] [--force]` | A new `TSOOTR_APP_KEY` in `.env` |
 | `make:module <name>` | `modules/<name>/index.ts`, plus its entry in `modules/index.ts`. A hand-edited list is left alone, and the command prints what to add |

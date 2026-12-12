@@ -11,7 +11,7 @@ export class ServeCommand extends Command {
   static description = 'Start the HTTP server'
   static longRunning = true
   static args = {
-    port: flag.number().optional().describe('Port (default: config http.port, PORT, or 3000)'),
+    port: flag.number().optional().describe('Port (default: PORT, else config http.port, else 3000)'),
     host: flag.string().optional().describe('Interface to bind (default: all)'),
     reusePort: flag
       .boolean()
